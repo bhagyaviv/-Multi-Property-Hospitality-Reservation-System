@@ -1,0 +1,13 @@
+com\hospitality\property\repository\PropertyRepository.class
+com\hospitality\property\controller\PropertyController.class
+com\hospitality\property\dto\PropertyRequest.class
+com\hospitality\property\exception\ResourceNotFoundException.class
+com\hospitality\property\exception\GlobalExceptionHandler.class
+com\hospitality\property\PropertyApplication.class
+com\hospitality\property\security\JwtAuthenticationFilter.class
+com\hospitality\property\controller\RootController.class
+com\hospitality\property\security\JwtUtils.class
+com\hospitality\property\entity\Property.class
+com\hospitality\property\service\PropertyService.class
+com\hospitality\property\security\SecurityConfig.class
+com\hospitality\property\dto\PropertyResponse.class
