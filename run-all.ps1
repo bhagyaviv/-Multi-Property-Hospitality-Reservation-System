@@ -1,5 +1,15 @@
 # Robust Supervisor Script for All Hospitality Microservices & Frontend
 $rootDir = "D:\KLU\SOAP\PROJECT"
+$envFile = Join-Path $rootDir ".env"
+if (Test-Path $envFile) {
+    Get-Content $envFile | ForEach-Object {
+        $line = $_.Trim().TrimStart([char]0xFEFF)
+        if ($line -and -not $line.StartsWith("#") -and $line.Contains("=")) {
+            $parts = $line.Split("=", 2)
+            [Environment]::SetEnvironmentVariable($parts[0].Trim(), $parts[1].Trim(), "Process")
+        }
+    }
+}
 $logDir = Join-Path $rootDir "logs"
 if (-not (Test-Path $logDir)) {
     New-Item -ItemType Directory -Path $logDir | Out-Null
