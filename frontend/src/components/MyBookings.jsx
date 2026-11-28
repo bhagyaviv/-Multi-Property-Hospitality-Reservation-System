@@ -13,9 +13,13 @@ import {
   RefreshCw
 } from 'lucide-react';
 
-function formatCountdown(deadline) {
+function formatCountdown(deadline, serverTime, fetchedAtMs) {
   if (!deadline) return null;
-  const diffSec = Math.max(0, Math.floor((new Date(deadline).getTime() - Date.now()) / 1000));
+  const deadlineMs = new Date(deadline).getTime();
+  const baseServerMs = serverTime ? new Date(serverTime).getTime() : fetchedAtMs;
+  const initialRemainingSec = Math.max(0, Math.floor((deadlineMs - baseServerMs) / 1000));
+  const elapsedSec = Math.max(0, Math.floor((Date.now() - fetchedAtMs) / 1000));
+  const diffSec = Math.max(0, initialRemainingSec - elapsedSec);
   const mins = Math.floor(diffSec / 60);
   const secs = diffSec % 60;
   return {
@@ -32,13 +36,17 @@ export default function MyBookings({ setActivePage }) {
   const [actionSuccess, setActionSuccess] = useState('');
   const [emailBanner, setEmailBanner] = useState(null);
   const [payingId, setPayingId] = useState(null);
+  const [fetchedAtMs, setFetchedAtMs] = useState(() => Date.now());
   const [, setTick] = useState(0);
 
   const fetchBookings = useCallback((silent = false) => {
     if (!user) return;
     if (!silent) setLoading(true);
     bookingAPI.getByUser(user.userId)
-      .then((res) => setBookings(res.data))
+      .then((res) => {
+        setBookings(res.data);
+        setFetchedAtMs(Date.now());
+      })
       .catch((err) => setActionError(err.customMessage || 'Failed to load bookings'))
       .finally(() => {
         if (!silent) setLoading(false);
@@ -195,7 +203,9 @@ export default function MyBookings({ setActivePage }) {
             </thead>
             <tbody>
               {bookings.map((booking) => {
-                const countdown = booking.status === 'PENDING_PAYMENT' ? formatCountdown(booking.paymentDeadline) : null;
+                const countdown = booking.status === 'PENDING_PAYMENT'
+                  ? formatCountdown(booking.paymentDeadline, booking.serverTime, fetchedAtMs)
+                  : null;
                 return (
                   <tr key={booking.bookingId}>
                     <td style={{ fontWeight: 700 }}>#{booking.bookingId}</td>

@@ -129,6 +129,19 @@ export default function AdminDashboard({ setActivePage }) {
     }
   };
 
+  const handleCancelBooking = async (bookingId) => {
+    if (!window.confirm(`Are you sure you want to cancel booking #${bookingId}?`)) return;
+    setError('');
+    setSuccess('');
+    try {
+      await bookingAPI.cancel(bookingId);
+      setSuccess(`Booking #${bookingId} has been cancelled and room availability released.`);
+      loadData();
+    } catch (err) {
+      setError(err.customMessage || 'Failed to cancel booking');
+    }
+  };
+
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap' }}>
@@ -434,19 +447,30 @@ export default function AdminDashboard({ setActivePage }) {
                 <th>Check-Out</th>
                 <th>Payment</th>
                 <th>Status</th>
+                <th style={{ textAlign: 'right' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
               {bookings.length === 0 ? (
                 <tr>
-                  <td colSpan="7" style={{ textAlign: 'center', padding: '2rem' }}>No bookings found in system.</td>
+                  <td colSpan="8" style={{ textAlign: 'center', padding: '2rem' }}>No bookings found in system.</td>
                 </tr>
               ) : (
-                bookings.map((b) => (
+                bookings.map((b) => {
+                  const roomObj = rooms.find((r) => r.roomId === b.roomId);
+                  const canCancel = b.status === 'CONFIRMED' || b.status === 'PENDING_PAYMENT';
+                  return (
                   <tr key={b.bookingId}>
                     <td style={{ fontWeight: 700 }}>#{b.bookingId}</td>
                     <td>User #{b.userId}</td>
-                    <td>Room #{b.roomId}</td>
+                    <td>
+                      <div>Room #{b.roomId}</div>
+                      {roomObj && roomObj.availabilityStatus !== 'AVAILABLE' && (
+                        <div style={{ fontSize: '0.72rem', color: '#b45309', fontWeight: 600 }}>
+                          ({roomObj.availabilityStatus})
+                        </div>
+                      )}
+                    </td>
                     <td>{b.checkInDate}</td>
                     <td>{b.checkOutDate}</td>
                     <td>
@@ -464,8 +488,22 @@ export default function AdminDashboard({ setActivePage }) {
                         {b.status}
                       </span>
                     </td>
+                    <td style={{ textAlign: 'right' }}>
+                      {canCancel ? (
+                        <button
+                          className="btn btn-danger btn-sm"
+                          onClick={() => handleCancelBooking(b.bookingId)}
+                          title="Cancel this booking"
+                        >
+                          Cancel
+                        </button>
+                      ) : (
+                        <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>—</span>
+                      )}
+                    </td>
                   </tr>
-                ))
+                  );
+                })
               )}
             </tbody>
           </table>

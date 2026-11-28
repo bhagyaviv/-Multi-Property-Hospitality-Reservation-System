@@ -39,11 +39,14 @@ export default function BookingModal({ room, initialCheckIn = '', initialCheckOu
   useEffect(() => {
     if (stage !== 'payment' || !activeBooking?.paymentDeadline) return;
 
-    const computeRemaining = () => {
-      const deadlineMs = new Date(activeBooking.paymentDeadline).getTime();
-      const nowMs = Date.now();
-      return Math.max(0, Math.floor((deadlineMs - nowMs) / 1000));
-    };
+    const deadlineMs = new Date(activeBooking.paymentDeadline).getTime();
+    const serverNowMs = activeBooking.serverTime
+      ? new Date(activeBooking.serverTime).getTime()
+      : Date.now();
+    const initialRemaining = Math.max(0, Math.floor((deadlineMs - serverNowMs) / 1000));
+    const targetEndMs = Date.now() + initialRemaining * 1000;
+
+    const computeRemaining = () => Math.max(0, Math.floor((targetEndMs - Date.now()) / 1000));
 
     setSecondsLeft(computeRemaining());
 
