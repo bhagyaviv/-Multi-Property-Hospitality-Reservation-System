@@ -159,6 +159,21 @@ if ($paidBookingB2.emailRecipient -ne "userb@hospitality.com") {
 Invoke-RestMethod -Uri "http://localhost:8090/api/bookings/$($bookingB2.bookingId)/cancel" -Method Put -Headers @{"Authorization"="Bearer $userBToken"} | Out-Null
 Write-Host "   -> User B booking #$($bookingB2.bookingId) cleaned up (CANCELLED) for idempotency." -ForegroundColor DarkGray
 
+# 10. AI Recommendation Assistant Check
+Write-Host "`n10. Testing AI Recommendation Assistant (/api/ai/chat & /api/ai/compare)..." -ForegroundColor Yellow
+$aiChatPayload = @{
+    message = "Find an available room under 25000 for 2 guests from $dCheckInA to $dCheckOutA"
+} | ConvertTo-Json
+$aiRes = Invoke-RestMethod -Uri "http://localhost:8090/api/ai/chat" -Method Post -Headers @{"Authorization"="Bearer $userAToken"} -ContentType "application/json" -Body $aiChatPayload
+Write-Host "   -> [PASS] AI Chat returned $($aiRes.recommendations.Count) grounded recommendation(s), availabilityVerified=$($aiRes.availabilityVerified), mode=$($aiRes.providerMode)" -ForegroundColor Green
+
+$propsAll = Invoke-RestMethod -Uri "http://localhost:8090/api/properties" -Method Get
+if ($propsAll.Count -ge 2) {
+    $cmpPayload = @{ propertyIds = @($propsAll[0].propertyId, $propsAll[1].propertyId); guests = 2 } | ConvertTo-Json
+    $cmpRes = Invoke-RestMethod -Uri "http://localhost:8090/api/ai/compare" -Method Post -Headers @{"Authorization"="Bearer $userAToken"} -ContentType "application/json" -Body $cmpPayload
+    Write-Host "   -> [PASS] AI Compare returned comparison for $($cmpRes.comparisons.Count) properties" -ForegroundColor Green
+}
+
 Write-Host "`n=======================================================" -ForegroundColor Cyan
 Write-Host "       ALL END-TO-END ACCEPTANCE TESTS PASSED!         " -ForegroundColor Green
 Write-Host "=======================================================`n" -ForegroundColor Cyan

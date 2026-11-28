@@ -1,5 +1,32 @@
 /.metadata/
+.settings/
+.project
+.classpath
 .env
 .env.*
 *.env
 !*.env.example
+
+# Build & Dependency Artifacts
+target/
+**/target/
+node_modules/
+frontend/dist/
+*.jar
+*.war
+*.class
+
+# Logs & Temp Files
+logs/
+*.log
+err.txt
+out.txt
+frontend/vite.config.js.timestamp-*
+
+# Terraform State & Local Vars
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log

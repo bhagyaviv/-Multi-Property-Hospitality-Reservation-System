@@ -208,6 +208,10 @@ public class GatewayHomeController {
                             <span class="route-path">/api/notifications/**</span>
                             <span class="route-target">→ notification-service (:8085)</span>
                         </div>
+                        <div class="route-item">
+                            <span class="route-path">/api/ai/**</span>
+                            <span class="route-target">→ ai-recommendation-service (:8086)</span>
+                        </div>
                     </div>
                 </div>
             </body>

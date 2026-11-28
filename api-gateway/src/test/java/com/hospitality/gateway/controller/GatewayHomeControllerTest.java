@@ -25,6 +25,7 @@ class GatewayHomeControllerTest {
         assertTrue(html.contains("/api/rooms"), "Must list room service route");
         assertTrue(html.contains("/api/bookings/**"), "Must list booking service route");
         assertTrue(html.contains("/api/notifications/**"), "Must list notification service route");
+        assertTrue(html.contains("/api/ai/**"), "Must list AI recommendation service route");
         assertTrue(html.contains("Online (:8090)"), "Must indicate online status");
     }
 }

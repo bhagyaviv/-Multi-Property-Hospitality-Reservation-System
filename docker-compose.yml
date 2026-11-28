@@ -1,0 +1,229 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: grandstay-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-1234}
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${DB_PASSWORD:-1234}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - grandstay-net
+
+  eureka-server:
+    build:
+      context: .
+      dockerfile: eureka-server/Dockerfile
+    container_name: grandstay-eureka
+    restart: unless-stopped
+    ports:
+      - "8761:8761"
+    environment:
+      EUREKA_INSTANCE_HOSTNAME: eureka-server
+    networks:
+      - grandstay-net
+
+  user-service:
+    build:
+      context: .
+      dockerfile: user-service/Dockerfile
+    container_name: grandstay-user
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    ports:
+      - "8081:8081"
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USERNAME: ${DB_USERNAME:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-1234}
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      EUREKA_INSTANCE_HOSTNAME: user-service
+      EUREKA_PREFER_IP: "true"
+      JWT_SECRET: ${JWT_SECRET:-HospitalityManagementSecretKeyWith256BitsMinimumForSecurityAuthenticationKey12345}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-86400000}
+    networks:
+      - grandstay-net
+
+  property-service:
+    build:
+      context: .
+      dockerfile: property-service/Dockerfile
+    container_name: grandstay-property
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    ports:
+      - "8082:8082"
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USERNAME: ${DB_USERNAME:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-1234}
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      EUREKA_INSTANCE_HOSTNAME: property-service
+      EUREKA_PREFER_IP: "true"
+      JWT_SECRET: ${JWT_SECRET:-HospitalityManagementSecretKeyWith256BitsMinimumForSecurityAuthenticationKey12345}
+    networks:
+      - grandstay-net
+
+  room-service:
+    build:
+      context: .
+      dockerfile: room-service/Dockerfile
+    container_name: grandstay-room
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    ports:
+      - "8083:8083"
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USERNAME: ${DB_USERNAME:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-1234}
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      EUREKA_INSTANCE_HOSTNAME: room-service
+      EUREKA_PREFER_IP: "true"
+      JWT_SECRET: ${JWT_SECRET:-HospitalityManagementSecretKeyWith256BitsMinimumForSecurityAuthenticationKey12345}
+    networks:
+      - grandstay-net
+
+  booking-service:
+    build:
+      context: .
+      dockerfile: booking-service/Dockerfile
+    container_name: grandstay-booking
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    ports:
+      - "8084:8084"
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USERNAME: ${DB_USERNAME:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-1234}
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      EUREKA_INSTANCE_HOSTNAME: booking-service
+      EUREKA_PREFER_IP: "true"
+      JWT_SECRET: ${JWT_SECRET:-HospitalityManagementSecretKeyWith256BitsMinimumForSecurityAuthenticationKey12345}
+      BOOKING_PAYMENT_DEADLINE_SECONDS: ${BOOKING_PAYMENT_DEADLINE_SECONDS:-120}
+    networks:
+      - grandstay-net
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: notification-service/Dockerfile
+    container_name: grandstay-notification
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    ports:
+      - "8085:8085"
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USERNAME: ${DB_USERNAME:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-1234}
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      EUREKA_INSTANCE_HOSTNAME: notification-service
+      EUREKA_PREFER_IP: "true"
+      JWT_SECRET: ${JWT_SECRET:-HospitalityManagementSecretKeyWith256BitsMinimumForSecurityAuthenticationKey12345}
+      MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      NOTIFICATION_EMAIL_ENABLED: ${NOTIFICATION_EMAIL_ENABLED:-false}
+    networks:
+      - grandstay-net
+
+  ai-recommendation-service:
+    build:
+      context: .
+      dockerfile: ai-recommendation-service/Dockerfile
+    container_name: grandstay-ai
+    restart: unless-stopped
+    depends_on:
+      eureka-server:
+        condition: service_started
+    ports:
+      - "8086:8086"
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      EUREKA_INSTANCE_HOSTNAME: ai-recommendation-service
+      EUREKA_PREFER_IP: "true"
+      JWT_SECRET: ${JWT_SECRET:-HospitalityManagementSecretKeyWith256BitsMinimumForSecurityAuthenticationKey12345}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.0-flash}
+      AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-8000}
+      AI_RATE_LIMIT_PER_MINUTE: ${AI_RATE_LIMIT_PER_MINUTE:-20}
+    networks:
+      - grandstay-net
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    container_name: grandstay-gateway
+    restart: unless-stopped
+    depends_on:
+      eureka-server:
+        condition: service_started
+    ports:
+      - "8090:8090"
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      EUREKA_INSTANCE_HOSTNAME: api-gateway
+      EUREKA_PREFER_IP: "true"
+    networks:
+      - grandstay-net
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8090}
+    container_name: grandstay-frontend
+    restart: unless-stopped
+    depends_on:
+      api-gateway:
+        condition: service_started
+    ports:
+      - "3000:80"
+    networks:
+      - grandstay-net
+
+volumes:
+  mysql_data:
+
+networks:
+  grandstay-net:
+    driver: bridge
