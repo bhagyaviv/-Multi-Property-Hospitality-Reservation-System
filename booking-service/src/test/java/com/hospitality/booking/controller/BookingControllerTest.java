@@ -273,4 +273,14 @@ class BookingControllerTest {
                 .andExpect(status().isPaymentRequired())
                 .andExpect(jsonPath("$.error").value("Payment Failed"));
     }
+
+    @Test
+    @DisplayName("POST /api/bookings/{id}/pay without JWT returns 401 Unauthorized")
+    void testProcessPayment_MissingJwt_Unauthorized() throws Exception {
+        mockMvc.perform(post("/api/bookings/100/pay")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new PaymentRequest(false, "SIMULATED_CARD"))))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error").value("Unauthorized"));
+    }
 }

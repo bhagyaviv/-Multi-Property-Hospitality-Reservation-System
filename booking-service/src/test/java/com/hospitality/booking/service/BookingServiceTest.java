@@ -455,4 +455,79 @@ class BookingServiceTest {
         assertEquals(1, list.size());
         assertEquals(10L, list.get(0).getUserId());
     }
+
+    @Test
+    @DisplayName("Scheduled expireOverdueBookings marks overdue PENDING_PAYMENT as EXPIRED, releases room, and notifies user")
+    void testExpireOverdueBookings_ReleasesRoomAndNotifies() {
+        Booking overdue = new Booking();
+        overdue.setBookingId(70L);
+        overdue.setUserId(10L);
+        overdue.setRoomId(101L);
+        overdue.setCheckInDate(LocalDate.now());
+        overdue.setCheckOutDate(LocalDate.now().plusDays(2));
+        overdue.setStatus("PENDING_PAYMENT");
+        overdue.setPaymentStatus("PENDING");
+        overdue.setPaymentDeadline(LocalDateTime.now().minusMinutes(1));
+
+        when(bookingRepository.findByStatusAndPaymentDeadlineBefore(eq("PENDING_PAYMENT"), any(LocalDateTime.class)))
+                .thenReturn(List.of(overdue));
+        when(bookingRepository.findById(70L)).thenReturn(Optional.of(overdue));
+        when(bookingRepository.countOverlappingBookings(eq(101L), any(), any())).thenReturn(0L);
+        when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        bookingService.expireOverdueBookings();
+
+        assertEquals("EXPIRED", overdue.getStatus());
+        assertEquals("EXPIRED", overdue.getPaymentStatus());
+        verify(restTemplate).put(eq("http://room-service/api/rooms/101/availability?status=AVAILABLE"), isNull());
+        verify(restTemplate).postForObject(eq("http://notification-service/api/notifications"), any(), eq(Object.class));
+    }
+
+    @Test
+    @DisplayName("Concurrent booking requests for same room/dates allow only one reservation under per-room lock")
+    void testConcurrentBookings_OnlyOneSucceeds() throws Exception {
+        LocalDate checkIn = LocalDate.now().plusDays(3);
+        LocalDate checkOut = LocalDate.now().plusDays(5);
+
+        when(restTemplate.getForObject("http://room-service/api/rooms/101", RoomDTO.class)).thenReturn(sampleRoom);
+        java.util.concurrent.atomic.AtomicInteger overlapChecks = new java.util.concurrent.atomic.AtomicInteger(0);
+        when(bookingRepository.countOverlappingBookings(101L, checkIn, checkOut))
+                .thenAnswer(inv -> overlapChecks.getAndIncrement() == 0 ? 0L : 1L);
+        when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> {
+            Booking b = inv.getArgument(0);
+            b.setBookingId(80L);
+            return b;
+        });
+
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        java.util.concurrent.CountDownLatch startGate = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.atomic.AtomicInteger successCount = new java.util.concurrent.atomic.AtomicInteger(0);
+        java.util.concurrent.atomic.AtomicInteger conflictCount = new java.util.concurrent.atomic.AtomicInteger(0);
+
+        Runnable task = () -> {
+            try {
+                startGate.await();
+                BookingRequest req = new BookingRequest();
+                req.setUserId(1L);
+                req.setRoomId(101L);
+                req.setCheckInDate(checkIn);
+                req.setCheckOutDate(checkOut);
+                bookingService.createBooking(req);
+                successCount.incrementAndGet();
+            } catch (RoomAlreadyBookedException e) {
+                conflictCount.incrementAndGet();
+            } catch (Exception ignored) {
+            }
+        };
+
+        java.util.concurrent.Future<?> f1 = pool.submit(task);
+        java.util.concurrent.Future<?> f2 = pool.submit(task);
+        startGate.countDown();
+        f1.get();
+        f2.get();
+        pool.shutdown();
+
+        assertEquals(1, successCount.get());
+        assertEquals(1, conflictCount.get());
+    }
 }

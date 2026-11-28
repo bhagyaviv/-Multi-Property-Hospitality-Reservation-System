@@ -432,7 +432,7 @@ export default function AdminDashboard({ setActivePage }) {
                 <th>Room ID</th>
                 <th>Check-In</th>
                 <th>Check-Out</th>
-                <th>Booking Date</th>
+                <th>Payment</th>
                 <th>Status</th>
               </tr>
             </thead>
@@ -449,12 +449,15 @@ export default function AdminDashboard({ setActivePage }) {
                     <td>Room #{b.roomId}</td>
                     <td>{b.checkInDate}</td>
                     <td>{b.checkOutDate}</td>
-                    <td>{new Date(b.bookingDate).toLocaleDateString()}</td>
+                    <td>
+                      <div style={{ fontWeight: 600 }}>{b.totalAmount != null ? `$${b.totalAmount.toFixed(2)}` : '—'}</div>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{b.paymentStatus || 'N/A'}</div>
+                    </td>
                     <td>
                       <span className={`badge ${
                         b.status === 'CONFIRMED'
                           ? 'badge-success'
-                          : b.status === 'CANCELLED'
+                          : (b.status === 'CANCELLED' || b.status === 'EXPIRED')
                           ? 'badge-danger'
                           : 'badge-warning'
                       }`}>

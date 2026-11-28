@@ -329,7 +329,8 @@ public class BookingService {
         UserDTO user = fetchUserDetailsSafe(booking.getUserId(), authHeader);
         UserPrincipal currentUser = SecurityUtils.getCurrentUser();
 
-        // Resolve recipient strictly from trusted User Service data or matching authenticated JWT identity (never hardcoded)
+        // Resolve recipient strictly from trusted User Service data or matching
+        // authenticated JWT identity (never hardcoded)
         String recipientEmail = null;
         if (user != null && user.getEmail() != null && !user.getEmail().isBlank()) {
             recipientEmail = user.getEmail();
