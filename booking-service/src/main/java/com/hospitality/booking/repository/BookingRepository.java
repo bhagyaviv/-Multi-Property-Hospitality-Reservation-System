@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Repository
@@ -14,9 +15,13 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     List<Booking> findByUserIdOrderByBookingDateDesc(Long userId);
 
+    List<Booking> findByStatusAndPaymentDeadlineBefore(String status, LocalDateTime now);
+
+    List<Booking> findByRoomIdAndStatusAndPaymentDeadlineBefore(Long roomId, String status, LocalDateTime now);
+
     @Query("SELECT COUNT(b) FROM Booking b " +
            "WHERE b.roomId = :roomId " +
-           "AND b.status = 'CONFIRMED' " +
+           "AND b.status IN ('CONFIRMED', 'PENDING_PAYMENT') " +
            "AND b.checkInDate < :checkOutDate " +
            "AND b.checkOutDate > :checkInDate")
     long countOverlappingBookings(@Param("roomId") Long roomId,
@@ -25,7 +30,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     @Query("SELECT b FROM Booking b " +
            "WHERE b.roomId = :roomId " +
-           "AND b.status = 'CONFIRMED' " +
+           "AND b.status IN ('CONFIRMED', 'PENDING_PAYMENT') " +
            "AND b.checkInDate < :checkOutDate " +
            "AND b.checkOutDate > :checkInDate")
     List<Booking> findOverlappingBookings(@Param("roomId") Long roomId,

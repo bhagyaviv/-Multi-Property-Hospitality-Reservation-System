@@ -1,9 +1,12 @@
 package com.hospitality.notification.controller;
 
+import com.hospitality.notification.dto.BookingConfirmationEmailRequest;
+import com.hospitality.notification.dto.EmailDeliveryResponse;
 import com.hospitality.notification.dto.NotificationRequest;
 import com.hospitality.notification.dto.NotificationResponse;
 import com.hospitality.notification.security.SecurityUtils;
 import com.hospitality.notification.security.UserPrincipal;
+import com.hospitality.notification.service.EmailService;
 import com.hospitality.notification.service.NotificationService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -18,9 +21,11 @@ import java.util.List;
 public class NotificationController {
 
     private final NotificationService notificationService;
+    private final EmailService emailService;
 
-    public NotificationController(NotificationService notificationService) {
+    public NotificationController(NotificationService notificationService, EmailService emailService) {
         this.notificationService = notificationService;
+        this.emailService = emailService;
     }
 
     @PostMapping
@@ -52,5 +57,16 @@ public class NotificationController {
         }
         NotificationResponse updated = notificationService.markAsRead(id);
         return ResponseEntity.ok(updated);
+    }
+
+    @PostMapping("/email/booking-confirmation")
+    public ResponseEntity<EmailDeliveryResponse> sendBookingConfirmationEmail(
+            @Valid @RequestBody BookingConfirmationEmailRequest request) {
+        UserPrincipal currentUser = SecurityUtils.getCurrentUser();
+        if (currentUser != null && !SecurityUtils.isCurrentUserAdmin()) {
+            throw new AccessDeniedException("Regular users are not authorized to trigger confirmation emails directly");
+        }
+        EmailDeliveryResponse result = emailService.sendBookingConfirmationEmail(request);
+        return ResponseEntity.ok(result);
     }
 }

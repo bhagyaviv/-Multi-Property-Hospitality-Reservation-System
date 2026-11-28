@@ -29,7 +29,31 @@ public class Booking {
     private LocalDateTime bookingDate;
 
     @Column(nullable = false, length = 30)
-    private String status; // PENDING, CONFIRMED, CANCELLED
+    private String status; // PENDING_PAYMENT, CONFIRMED, EXPIRED, CANCELLED
+
+    @Column(name = "payment_deadline")
+    private LocalDateTime paymentDeadline;
+
+    @Column(name = "payment_status", length = 30)
+    private String paymentStatus; // PENDING, PAID, FAILED, EXPIRED
+
+    @Column(name = "total_amount")
+    private Double totalAmount;
+
+    @Column(name = "payment_date")
+    private LocalDateTime paymentDate;
+
+    @Column(name = "email_sent")
+    private Boolean emailSent;
+
+    @Column(name = "email_status", length = 30)
+    private String emailStatus; // PENDING, SENT, FAILED, SKIPPED
+
+    @Column(name = "email_recipient", length = 150)
+    private String emailRecipient;
+
+    @Column(name = "email_error", length = 500)
+    private String emailError;
 
     @PrePersist
     protected void onCreate() {
@@ -37,7 +61,13 @@ public class Booking {
             this.bookingDate = LocalDateTime.now();
         }
         if (this.status == null || this.status.isBlank()) {
-            this.status = "CONFIRMED";
+            this.status = "PENDING_PAYMENT";
+        }
+        if (this.paymentStatus == null || this.paymentStatus.isBlank()) {
+            this.paymentStatus = "PENDING";
+        }
+        if (this.emailSent == null) {
+            this.emailSent = false;
         }
     }
 
@@ -107,5 +137,69 @@ public class Booking {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public LocalDateTime getPaymentDeadline() {
+        return paymentDeadline;
+    }
+
+    public void setPaymentDeadline(LocalDateTime paymentDeadline) {
+        this.paymentDeadline = paymentDeadline;
+    }
+
+    public String getPaymentStatus() {
+        return paymentStatus;
+    }
+
+    public void setPaymentStatus(String paymentStatus) {
+        this.paymentStatus = paymentStatus;
+    }
+
+    public Double getTotalAmount() {
+        return totalAmount;
+    }
+
+    public void setTotalAmount(Double totalAmount) {
+        this.totalAmount = totalAmount;
+    }
+
+    public LocalDateTime getPaymentDate() {
+        return paymentDate;
+    }
+
+    public void setPaymentDate(LocalDateTime paymentDate) {
+        this.paymentDate = paymentDate;
+    }
+
+    public Boolean getEmailSent() {
+        return emailSent;
+    }
+
+    public void setEmailSent(Boolean emailSent) {
+        this.emailSent = emailSent;
+    }
+
+    public String getEmailStatus() {
+        return emailStatus;
+    }
+
+    public void setEmailStatus(String emailStatus) {
+        this.emailStatus = emailStatus;
+    }
+
+    public String getEmailRecipient() {
+        return emailRecipient;
+    }
+
+    public void setEmailRecipient(String emailRecipient) {
+        this.emailRecipient = emailRecipient;
+    }
+
+    public String getEmailError() {
+        return emailError;
+    }
+
+    public void setEmailError(String emailError) {
+        this.emailError = emailError;
     }
 }

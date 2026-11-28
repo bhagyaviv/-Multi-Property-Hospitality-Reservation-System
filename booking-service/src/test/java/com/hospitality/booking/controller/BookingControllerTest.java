@@ -3,7 +3,10 @@ package com.hospitality.booking.controller;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hospitality.booking.dto.BookingRequest;
 import com.hospitality.booking.dto.BookingResponse;
+import com.hospitality.booking.dto.PaymentRequest;
 import com.hospitality.booking.exception.GlobalExceptionHandler;
+import com.hospitality.booking.exception.PaymentExpiredException;
+import com.hospitality.booking.exception.PaymentFailedException;
 import com.hospitality.booking.security.JwtAuthenticationFilter;
 import com.hospitality.booking.security.JwtUtils;
 import com.hospitality.booking.security.SecurityConfig;
@@ -28,6 +31,7 @@ import java.util.Collections;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
@@ -201,5 +205,72 @@ class BookingControllerTest {
                         .with(authentication(authUserA)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CANCELLED"));
+    }
+
+    @Test
+    @DisplayName("POST /api/bookings/{id}/pay by owner returns 200 OK with CONFIRMED and PAID")
+    void testProcessPayment_Owner_Success() throws Exception {
+        BookingResponse existing = new BookingResponse(100L, 10L, 101L, LocalDate.now().plusDays(1), LocalDate.now().plusDays(3), LocalDateTime.now(), "PENDING_PAYMENT");
+        BookingResponse confirmed = new BookingResponse(100L, 10L, 101L, LocalDate.now().plusDays(1), LocalDate.now().plusDays(3), LocalDateTime.now(), "CONFIRMED");
+        confirmed.setPaymentStatus("PAID");
+        confirmed.setEmailSent(true);
+        confirmed.setEmailStatus("SENT");
+
+        when(bookingService.getBookingById(100L)).thenReturn(existing);
+        when(bookingService.processPayment(eq(100L), any(), any())).thenReturn(confirmed);
+
+        mockMvc.perform(post("/api/bookings/100/pay")
+                        .with(authentication(authUserA))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new PaymentRequest(false, "SIMULATED_CARD"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CONFIRMED"))
+                .andExpect(jsonPath("$.paymentStatus").value("PAID"))
+                .andExpect(jsonPath("$.emailSent").value(true));
+    }
+
+    @Test
+    @DisplayName("POST /api/bookings/{id}/pay by non-owner returns 403 Forbidden")
+    void testProcessPayment_NonOwner_Forbidden() throws Exception {
+        BookingResponse existing = new BookingResponse(100L, 10L, 101L, LocalDate.now().plusDays(1), LocalDate.now().plusDays(3), LocalDateTime.now(), "PENDING_PAYMENT");
+        when(bookingService.getBookingById(100L)).thenReturn(existing);
+
+        mockMvc.perform(post("/api/bookings/100/pay")
+                        .with(authentication(authUserB))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new PaymentRequest(false, "SIMULATED_CARD"))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("POST /api/bookings/{id}/pay when expired returns 410 Gone")
+    void testProcessPayment_Expired_Returns410() throws Exception {
+        BookingResponse existing = new BookingResponse(100L, 10L, 101L, LocalDate.now().plusDays(1), LocalDate.now().plusDays(3), LocalDateTime.now(), "PENDING_PAYMENT");
+        when(bookingService.getBookingById(100L)).thenReturn(existing);
+        when(bookingService.processPayment(eq(100L), any(), any()))
+                .thenThrow(new PaymentExpiredException("Payment deadline has passed"));
+
+        mockMvc.perform(post("/api/bookings/100/pay")
+                        .with(authentication(authUserA))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new PaymentRequest(false, "SIMULATED_CARD"))))
+                .andExpect(status().isGone())
+                .andExpect(jsonPath("$.error").value("Payment Expired"));
+    }
+
+    @Test
+    @DisplayName("POST /api/bookings/{id}/pay when simulated failure returns 402 Payment Required")
+    void testProcessPayment_SimulatedFailure_Returns402() throws Exception {
+        BookingResponse existing = new BookingResponse(100L, 10L, 101L, LocalDate.now().plusDays(1), LocalDate.now().plusDays(3), LocalDateTime.now(), "PENDING_PAYMENT");
+        when(bookingService.getBookingById(100L)).thenReturn(existing);
+        when(bookingService.processPayment(eq(100L), any(), any()))
+                .thenThrow(new PaymentFailedException("Simulated payment failed"));
+
+        mockMvc.perform(post("/api/bookings/100/pay")
+                        .with(authentication(authUserA))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new PaymentRequest(true, "SIMULATED_CARD"))))
+                .andExpect(status().isPaymentRequired())
+                .andExpect(jsonPath("$.error").value("Payment Failed"));
     }
 }

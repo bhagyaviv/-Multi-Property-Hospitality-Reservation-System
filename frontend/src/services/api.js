@@ -70,6 +70,7 @@ export const roomAPI = {
 
 export const bookingAPI = {
   create: (data) => api.post('/api/bookings', data),
+  pay: (id, data = {}) => api.post(`/api/bookings/${id}/pay`, data),
   getById: (id) => api.get(`/api/bookings/${id}`),
   getByUser: (userId) => api.get(`/api/bookings/user/${userId}`),
   getAll: () => api.get('/api/bookings'),

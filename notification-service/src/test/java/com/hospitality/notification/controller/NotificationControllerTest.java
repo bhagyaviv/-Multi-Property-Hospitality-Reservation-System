@@ -1,6 +1,8 @@
 package com.hospitality.notification.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.hospitality.notification.dto.BookingConfirmationEmailRequest;
+import com.hospitality.notification.dto.EmailDeliveryResponse;
 import com.hospitality.notification.dto.NotificationRequest;
 import com.hospitality.notification.dto.NotificationResponse;
 import com.hospitality.notification.exception.GlobalExceptionHandler;
@@ -8,6 +10,7 @@ import com.hospitality.notification.exception.ResourceNotFoundException;
 import com.hospitality.notification.security.JwtAuthenticationFilter;
 import com.hospitality.notification.security.JwtUtils;
 import com.hospitality.notification.security.SecurityConfig;
+import com.hospitality.notification.service.EmailService;
 import com.hospitality.notification.service.NotificationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -43,6 +46,9 @@ class NotificationControllerTest {
 
     @MockBean
     private NotificationService notificationService;
+
+    @MockBean
+    private EmailService emailService;
 
     private String userAToken;
     private String userBToken;
@@ -293,5 +299,42 @@ class NotificationControllerTest {
                         .header("Authorization", userAToken))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error").value("Not Found"));
+    }
+
+    @Test
+    @DisplayName("POST /api/notifications/email/booking-confirmation inter-service call returns 200 OK")
+    void testSendBookingConfirmationEmail_InterService_Success() throws Exception {
+        BookingConfirmationEmailRequest req = new BookingConfirmationEmailRequest(
+                100L, 10L, "Alice", "alice@hospitality.com",
+                "GrandStay Hotel", "101", "Deluxe",
+                java.time.LocalDate.now().plusDays(1), java.time.LocalDate.now().plusDays(3),
+                300.0, "PAID"
+        );
+        EmailDeliveryResponse resp = new EmailDeliveryResponse(100L, "alice@hospitality.com", true, "SENT", "Email sent");
+        when(emailService.sendBookingConfirmationEmail(any(BookingConfirmationEmailRequest.class))).thenReturn(resp);
+
+        mockMvc.perform(post("/api/notifications/email/booking-confirmation")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sent").value(true))
+                .andExpect(jsonPath("$.status").value("SENT"));
+    }
+
+    @Test
+    @DisplayName("POST /api/notifications/email/booking-confirmation by regular USER returns 403 Forbidden")
+    void testSendBookingConfirmationEmail_RegularUser_Forbidden() throws Exception {
+        BookingConfirmationEmailRequest req = new BookingConfirmationEmailRequest(
+                100L, 10L, "Alice", "alice@hospitality.com",
+                "GrandStay Hotel", "101", "Deluxe",
+                java.time.LocalDate.now().plusDays(1), java.time.LocalDate.now().plusDays(3),
+                300.0, "PAID"
+        );
+
+        mockMvc.perform(post("/api/notifications/email/booking-confirmation")
+                        .header("Authorization", userAToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isForbidden());
     }
 }

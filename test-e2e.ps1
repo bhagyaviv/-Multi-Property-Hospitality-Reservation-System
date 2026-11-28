@@ -48,10 +48,10 @@ $bookingPayloadA = @{
 } | ConvertTo-Json
 
 $bookingA = Invoke-RestMethod -Uri "http://localhost:8090/api/bookings" -Method Post -Headers @{"Authorization"="Bearer $userAToken"} -ContentType "application/json" -Body $bookingPayloadA
-Write-Host "   -> Booking SUCCESS! Booking ID: $($bookingA.bookingId), Status: $($bookingA.status)" -ForegroundColor Green
+Write-Host "   -> Reservation Hold SUCCESS! Booking ID: $($bookingA.bookingId), Status: $($bookingA.status), Payment: $($bookingA.paymentStatus), Deadline: $($bookingA.paymentDeadline)" -ForegroundColor Green
 
-# 4. CRITICAL DOUBLE BOOKING TEST: User B attempts overlapping dates
-Write-Host "`n5. [DOUBLE BOOKING TEST] User B attempts overlapping reservation for Room 101 ($dCheckInB to $dCheckOutB)..." -ForegroundColor Yellow
+# 4. CRITICAL DOUBLE BOOKING TEST WHILE PAYMENT IS PENDING: User B attempts overlapping dates
+Write-Host "`n5. [DOUBLE BOOKING TEST] User B attempts overlapping reservation for Room 101 while User A payment is PENDING ($dCheckInB to $dCheckOutB)..." -ForegroundColor Yellow
 $bookingPayloadB = @{
     userId = $userBId
     roomId = $roomId
@@ -71,6 +71,20 @@ try {
     $responseBody = $reader.ReadToEnd()
     Write-Host "   -> Backend Message: $responseBody" -ForegroundColor Cyan
 }
+
+# 4b. Simulated Payment Failure + Successful Payment & Confirmation Email
+Write-Host "`n5b. [PAYMENT WORKFLOW TEST] Simulating payment failure first, then completing payment for Booking #$($bookingA.bookingId)..." -ForegroundColor Yellow
+try {
+    Invoke-RestMethod -Uri "http://localhost:8090/api/bookings/$($bookingA.bookingId)/pay" -Method Post -Headers @{"Authorization"="Bearer $userAToken"} -ContentType "application/json" -Body '{"simulateFailure":true,"paymentMethod":"SIMULATED_CARD"}'
+    Write-Host "   -> FAILED: Simulated payment failure did not return 402!" -ForegroundColor Red
+    exit 1
+} catch {
+    $payFailCode = $_.Exception.Response.StatusCode.value__
+    Write-Host "   -> [PASS] Simulated payment failure rejected with HTTP $payFailCode (booking remains PENDING_PAYMENT for retry)" -ForegroundColor Green
+}
+
+$paidBookingA = Invoke-RestMethod -Uri "http://localhost:8090/api/bookings/$($bookingA.bookingId)/pay" -Method Post -Headers @{"Authorization"="Bearer $userAToken"} -ContentType "application/json" -Body '{"simulateFailure":false,"paymentMethod":"SIMULATED_CARD"}'
+Write-Host "   -> [PASS] Payment Confirmed! Status: $($paidBookingA.status), PaymentStatus: $($paidBookingA.paymentStatus), Amount: $($paidBookingA.totalAmount), EmailStatus: $($paidBookingA.emailStatus) ($($paidBookingA.emailRecipient))" -ForegroundColor Green
 
 # 5. Check User A Notifications & Verify Notification Security
 Write-Host "`n6. Verifying Notification Security & Checking User A Notifications..." -ForegroundColor Yellow

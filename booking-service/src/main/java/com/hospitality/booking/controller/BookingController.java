@@ -2,9 +2,11 @@ package com.hospitality.booking.controller;
 
 import com.hospitality.booking.dto.BookingRequest;
 import com.hospitality.booking.dto.BookingResponse;
+import com.hospitality.booking.dto.PaymentRequest;
 import com.hospitality.booking.security.SecurityUtils;
 import com.hospitality.booking.security.UserPrincipal;
 import com.hospitality.booking.service.BookingService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -73,5 +75,20 @@ public class BookingController {
         }
         BookingResponse cancelled = bookingService.cancelBooking(id);
         return ResponseEntity.ok(cancelled);
+    }
+
+    @PostMapping("/{id}/pay")
+    public ResponseEntity<BookingResponse> processPayment(
+            @PathVariable("id") Long id,
+            @RequestBody(required = false) PaymentRequest paymentRequest,
+            HttpServletRequest httpRequest) {
+        UserPrincipal currentUser = SecurityUtils.getCurrentUser();
+        BookingResponse existing = bookingService.getBookingById(id);
+        if (currentUser != null && !SecurityUtils.isCurrentUserAdmin() && !existing.getUserId().equals(currentUser.userId())) {
+            throw new AccessDeniedException("You are not authorized to pay for this booking");
+        }
+        String authHeader = httpRequest.getHeader("Authorization");
+        BookingResponse confirmed = bookingService.processPayment(id, paymentRequest, authHeader);
+        return ResponseEntity.ok(confirmed);
     }
 }

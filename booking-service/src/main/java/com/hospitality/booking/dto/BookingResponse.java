@@ -11,6 +11,15 @@ public class BookingResponse {
     private LocalDate checkOutDate;
     private LocalDateTime bookingDate;
     private String status;
+    private LocalDateTime paymentDeadline;
+    private String paymentStatus;
+    private Double totalAmount;
+    private LocalDateTime paymentDate;
+    private Boolean emailSent;
+    private String emailStatus;
+    private String emailRecipient;
+    private String emailError;
+    private LocalDateTime serverTime;
 
     public BookingResponse() {}
 
@@ -79,4 +88,31 @@ public class BookingResponse {
     public void setStatus(String status) {
         this.status = status;
     }
+
+    public LocalDateTime getPaymentDeadline() { return paymentDeadline; }
+    public void setPaymentDeadline(LocalDateTime paymentDeadline) { this.paymentDeadline = paymentDeadline; }
+
+    public String getPaymentStatus() { return paymentStatus; }
+    public void setPaymentStatus(String paymentStatus) { this.paymentStatus = paymentStatus; }
+
+    public Double getTotalAmount() { return totalAmount; }
+    public void setTotalAmount(Double totalAmount) { this.totalAmount = totalAmount; }
+
+    public LocalDateTime getPaymentDate() { return paymentDate; }
+    public void setPaymentDate(LocalDateTime paymentDate) { this.paymentDate = paymentDate; }
+
+    public Boolean getEmailSent() { return emailSent; }
+    public void setEmailSent(Boolean emailSent) { this.emailSent = emailSent; }
+
+    public String getEmailStatus() { return emailStatus; }
+    public void setEmailStatus(String emailStatus) { this.emailStatus = emailStatus; }
+
+    public String getEmailRecipient() { return emailRecipient; }
+    public void setEmailRecipient(String emailRecipient) { this.emailRecipient = emailRecipient; }
+
+    public String getEmailError() { return emailError; }
+    public void setEmailError(String emailError) { this.emailError = emailError; }
+
+    public LocalDateTime getServerTime() { return serverTime; }
+    public void setServerTime(LocalDateTime serverTime) { this.serverTime = serverTime; }
 }

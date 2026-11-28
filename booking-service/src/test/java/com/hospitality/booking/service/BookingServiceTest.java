@@ -1,12 +1,8 @@
 package com.hospitality.booking.service;
 
-import com.hospitality.booking.dto.BookingRequest;
-import com.hospitality.booking.dto.BookingResponse;
-import com.hospitality.booking.dto.RoomDTO;
+import com.hospitality.booking.dto.*;
 import com.hospitality.booking.entity.Booking;
-import com.hospitality.booking.exception.InvalidBookingDatesException;
-import com.hospitality.booking.exception.ResourceNotFoundException;
-import com.hospitality.booking.exception.RoomAlreadyBookedException;
+import com.hospitality.booking.exception.*;
 import com.hospitality.booking.repository.BookingRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -15,7 +11,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
@@ -52,7 +51,7 @@ class BookingServiceTest {
     }
 
     @Test
-    @DisplayName("Should successfully create a confirmed booking for valid future dates")
+    @DisplayName("Should create a PENDING_PAYMENT booking with deadline and total amount for valid future dates")
     void testCreateBooking_Success() {
         LocalDate checkIn = LocalDate.now().plusDays(2);
         LocalDate checkOut = LocalDate.now().plusDays(5);
@@ -66,25 +65,167 @@ class BookingServiceTest {
         when(restTemplate.getForObject("http://room-service/api/rooms/101", RoomDTO.class)).thenReturn(sampleRoom);
         when(bookingRepository.countOverlappingBookings(101L, checkIn, checkOut)).thenReturn(0L);
 
-        Booking savedBooking = new Booking();
-        savedBooking.setBookingId(50L);
-        savedBooking.setUserId(1L);
-        savedBooking.setRoomId(101L);
-        savedBooking.setCheckInDate(checkIn);
-        savedBooking.setCheckOutDate(checkOut);
-        savedBooking.setStatus("CONFIRMED");
-        savedBooking.setBookingDate(LocalDateTime.now());
-
-        when(bookingRepository.save(any(Booking.class))).thenReturn(savedBooking);
+        when(bookingRepository.save(any(Booking.class))).thenAnswer(invocation -> {
+            Booking b = invocation.getArgument(0);
+            b.setBookingId(50L);
+            b.setBookingDate(LocalDateTime.now());
+            return b;
+        });
 
         BookingResponse response = bookingService.createBooking(request);
 
         assertNotNull(response);
         assertEquals(50L, response.getBookingId());
-        assertEquals("CONFIRMED", response.getStatus());
+        assertEquals("PENDING_PAYMENT", response.getStatus());
+        assertEquals("PENDING", response.getPaymentStatus());
+        assertNotNull(response.getPaymentDeadline());
+        assertEquals(450.0, response.getTotalAmount());
         assertEquals(101L, response.getRoomId());
         assertEquals(1L, response.getUserId());
         verify(bookingRepository, times(1)).save(any(Booking.class));
+    }
+
+    @Test
+    @DisplayName("Should confirm booking and dispatch confirmation email on successful payment")
+    void testProcessPayment_Success() {
+        Booking pending = new Booking();
+        pending.setBookingId(50L);
+        pending.setUserId(1L);
+        pending.setRoomId(101L);
+        pending.setCheckInDate(LocalDate.now().plusDays(1));
+        pending.setCheckOutDate(LocalDate.now().plusDays(3));
+        pending.setStatus("PENDING_PAYMENT");
+        pending.setPaymentStatus("PENDING");
+        pending.setPaymentDeadline(LocalDateTime.now().plusMinutes(2));
+        pending.setTotalAmount(300.0);
+        pending.setEmailSent(false);
+
+        when(bookingRepository.findById(50L)).thenReturn(Optional.of(pending));
+        when(restTemplate.getForObject("http://room-service/api/rooms/101", RoomDTO.class)).thenReturn(sampleRoom);
+
+        PropertyDTO prop = new PropertyDTO();
+        prop.setPropertyId(1L);
+        prop.setName("GrandStay Downtown");
+        when(restTemplate.getForObject("http://property-service/api/properties/1", PropertyDTO.class)).thenReturn(prop);
+
+        UserDTO user = new UserDTO(1L, "Alice Guest", "alice@hospitality.com", "USER");
+        when(restTemplate.exchange(eq("http://user-service/api/users/1"), eq(HttpMethod.GET), any(HttpEntity.class), eq(UserDTO.class)))
+                .thenReturn(ResponseEntity.ok(user));
+
+        EmailDeliveryResponseDTO emailResp = new EmailDeliveryResponseDTO(50L, "alice@hospitality.com", true, "SENT", "Email sent");
+        when(restTemplate.postForObject(eq("http://notification-service/api/notifications/email/booking-confirmation"),
+                any(BookingConfirmationEmailDTO.class), eq(EmailDeliveryResponseDTO.class)))
+                .thenReturn(emailResp);
+
+        when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        BookingResponse resp = bookingService.processPayment(50L, new PaymentRequest(false, "SIMULATED_CARD"), "Bearer tok");
+
+        assertEquals("CONFIRMED", resp.getStatus());
+        assertEquals("PAID", resp.getPaymentStatus());
+        assertTrue(resp.getEmailSent());
+        assertEquals("SENT", resp.getEmailStatus());
+        assertEquals("alice@hospitality.com", resp.getEmailRecipient());
+    }
+
+    @Test
+    @DisplayName("Should mark paymentStatus FAILED and throw PaymentFailedException on simulated failure")
+    void testProcessPayment_SimulatedFailure() {
+        Booking pending = new Booking();
+        pending.setBookingId(51L);
+        pending.setUserId(1L);
+        pending.setRoomId(101L);
+        pending.setCheckInDate(LocalDate.now().plusDays(1));
+        pending.setCheckOutDate(LocalDate.now().plusDays(3));
+        pending.setStatus("PENDING_PAYMENT");
+        pending.setPaymentStatus("PENDING");
+        pending.setPaymentDeadline(LocalDateTime.now().plusMinutes(2));
+
+        when(bookingRepository.findById(51L)).thenReturn(Optional.of(pending));
+        when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        assertThrows(PaymentFailedException.class,
+                () -> bookingService.processPayment(51L, new PaymentRequest(true, "SIMULATED_CARD"), null));
+
+        assertEquals("PENDING_PAYMENT", pending.getStatus());
+        assertEquals("FAILED", pending.getPaymentStatus());
+    }
+
+    @Test
+    @DisplayName("Should expire booking, release room availability, and throw PaymentExpiredException when deadline passed")
+    void testProcessPayment_ExpiredDeadline() {
+        Booking expired = new Booking();
+        expired.setBookingId(52L);
+        expired.setUserId(1L);
+        expired.setRoomId(101L);
+        expired.setCheckInDate(LocalDate.now());
+        expired.setCheckOutDate(LocalDate.now().plusDays(2));
+        expired.setStatus("PENDING_PAYMENT");
+        expired.setPaymentStatus("PENDING");
+        expired.setPaymentDeadline(LocalDateTime.now().minusSeconds(10));
+
+        when(bookingRepository.findById(52L)).thenReturn(Optional.of(expired));
+        when(bookingRepository.countOverlappingBookings(eq(101L), any(), any())).thenReturn(0L);
+        when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        assertThrows(PaymentExpiredException.class,
+                () -> bookingService.processPayment(52L, new PaymentRequest(false, "SIMULATED_CARD"), null));
+
+        assertEquals("EXPIRED", expired.getStatus());
+        assertEquals("EXPIRED", expired.getPaymentStatus());
+        verify(restTemplate).put(eq("http://room-service/api/rooms/101/availability?status=AVAILABLE"), isNull());
+    }
+
+    @Test
+    @DisplayName("Should keep booking CONFIRMED even if confirmation email delivery fails")
+    void testProcessPayment_EmailFailureDoesNotFailBooking() {
+        Booking pending = new Booking();
+        pending.setBookingId(53L);
+        pending.setUserId(1L);
+        pending.setRoomId(101L);
+        pending.setCheckInDate(LocalDate.now().plusDays(1));
+        pending.setCheckOutDate(LocalDate.now().plusDays(2));
+        pending.setStatus("PENDING_PAYMENT");
+        pending.setPaymentStatus("PENDING");
+        pending.setPaymentDeadline(LocalDateTime.now().plusMinutes(2));
+        pending.setTotalAmount(150.0);
+        pending.setEmailSent(false);
+
+        when(bookingRepository.findById(53L)).thenReturn(Optional.of(pending));
+        when(restTemplate.getForObject("http://room-service/api/rooms/101", RoomDTO.class)).thenReturn(sampleRoom);
+        when(restTemplate.postForObject(eq("http://notification-service/api/notifications/email/booking-confirmation"),
+                any(BookingConfirmationEmailDTO.class), eq(EmailDeliveryResponseDTO.class)))
+                .thenThrow(new ResourceAccessException("SMTP timeout"));
+        when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        BookingResponse resp = bookingService.processPayment(53L, new PaymentRequest(false, "SIMULATED_CARD"), null);
+
+        assertEquals("CONFIRMED", resp.getStatus());
+        assertEquals("PAID", resp.getPaymentStatus());
+        assertFalse(resp.getEmailSent());
+        assertEquals("FAILED", resp.getEmailStatus());
+    }
+
+    @Test
+    @DisplayName("Should prevent duplicate confirmation emails when payment endpoint is retried on an already PAID booking")
+    void testProcessPayment_DuplicateEmailPrevented() {
+        Booking alreadyConfirmed = new Booking();
+        alreadyConfirmed.setBookingId(54L);
+        alreadyConfirmed.setUserId(1L);
+        alreadyConfirmed.setRoomId(101L);
+        alreadyConfirmed.setStatus("CONFIRMED");
+        alreadyConfirmed.setPaymentStatus("PAID");
+        alreadyConfirmed.setEmailSent(true);
+        alreadyConfirmed.setEmailStatus("SENT");
+
+        when(bookingRepository.findById(54L)).thenReturn(Optional.of(alreadyConfirmed));
+
+        BookingResponse resp = bookingService.processPayment(54L, new PaymentRequest(false, "SIMULATED_CARD"), null);
+
+        assertEquals("CONFIRMED", resp.getStatus());
+        verify(restTemplate, never()).postForObject(
+                eq("http://notification-service/api/notifications/email/booking-confirmation"),
+                any(), any());
     }
 
     @Test

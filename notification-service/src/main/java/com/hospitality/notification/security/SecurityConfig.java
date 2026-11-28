@@ -30,7 +30,7 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/", "/actuator/**", "/error").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/notifications").permitAll() // allows inter-service notification dispatch from booking-service
+                        .requestMatchers(HttpMethod.POST, "/api/notifications", "/api/notifications/email/booking-confirmation").permitAll() // allows inter-service notification dispatch from booking-service
                         .requestMatchers(HttpMethod.GET, "/api/notifications/user/**").authenticated()
                         .requestMatchers(HttpMethod.PUT, "/api/notifications/*/read").authenticated()
                         .anyRequest().authenticated()
