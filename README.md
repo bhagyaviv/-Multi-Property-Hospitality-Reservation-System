@@ -7,7 +7,7 @@ A production-ready, containerized Spring Boot microservices platform built with 
 ## 1. Microservices Architecture
 
 | Service | Port | Schema | Responsibility |
-|---|---|---|---|
+|---|---|---|---
 | `eureka-server` | `8761` | — | Service discovery & registry |
 | `api-gateway` | `8090` | — | Central routing, CORS, load balancing (`lb://`) |
 | `user-service` | `8081` | `hospitality_user_db` | Registration, BCrypt hashing, JWT issuance, RBAC |
