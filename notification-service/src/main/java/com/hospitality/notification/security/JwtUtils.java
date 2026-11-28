@@ -34,6 +34,17 @@ public class JwtUtils {
                 .compact();
     }
 
+    public String generateExpiredToken(Long userId, String email, String role) {
+        return Jwts.builder()
+                .setSubject(email)
+                .claim("userId", userId)
+                .claim("role", role)
+                .setIssuedAt(new Date(System.currentTimeMillis() - 100000))
+                .setExpiration(new Date(System.currentTimeMillis() - 10000))
+                .signWith(getSigningKey(), SignatureAlgorithm.HS256)
+                .compact();
+    }
+
     public Claims extractClaims(String token) {
         return Jwts.parserBuilder()
                 .setSigningKey(getSigningKey())

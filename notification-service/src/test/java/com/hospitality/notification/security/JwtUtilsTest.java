@@ -45,11 +45,19 @@ class JwtUtilsTest {
     }
 
     @Test
-    @DisplayName("Should reject expired token")
+    @DisplayName("Should reject expired token via negative expiration configuration")
     void testExpiredToken_ReturnsFalse() {
         ReflectionTestUtils.setField(jwtUtils, "jwtExpirationMs", -1000L);
         String expiredToken = jwtUtils.generateToken(1L, "guest@hospitality.com", "USER");
 
+        assertFalse(jwtUtils.validateToken(expiredToken));
+    }
+
+    @Test
+    @DisplayName("generateExpiredToken creates an expired token that fails validation")
+    void testGenerateExpiredToken_ReturnsFalse() {
+        String expiredToken = jwtUtils.generateExpiredToken(1L, "guest@hospitality.com", "USER");
+        assertNotNull(expiredToken);
         assertFalse(jwtUtils.validateToken(expiredToken));
     }
 
