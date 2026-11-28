@@ -82,4 +82,10 @@ export const notificationAPI = {
   markAsRead: (id) => api.put(`/api/notifications/${id}/read`)
 };
 
+export const aiAPI = {
+  chat: (data) => api.post('/api/ai/chat', data),
+  compare: (data) => api.post('/api/ai/compare', data),
+  status: () => api.get('/api/ai/status')
+};
+
 export default api;

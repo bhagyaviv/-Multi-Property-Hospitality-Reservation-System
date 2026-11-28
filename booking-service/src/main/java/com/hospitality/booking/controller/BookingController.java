@@ -1,5 +1,6 @@
 package com.hospitality.booking.controller;
 
+import com.hospitality.booking.dto.AvailabilityBatchRequest;
 import com.hospitality.booking.dto.BookingRequest;
 import com.hospitality.booking.dto.BookingResponse;
 import com.hospitality.booking.dto.PaymentRequest;
@@ -90,5 +91,28 @@ public class BookingController {
         String authHeader = httpRequest.getHeader("Authorization");
         BookingResponse confirmed = bookingService.processPayment(id, paymentRequest, authHeader);
         return ResponseEntity.ok(confirmed);
+    }
+
+    @GetMapping("/availability")
+    public ResponseEntity<java.util.Map<String, Object>> checkRoomAvailability(
+            @RequestParam("roomId") Long roomId,
+            @RequestParam("checkInDate") java.time.LocalDate checkInDate,
+            @RequestParam("checkOutDate") java.time.LocalDate checkOutDate) {
+        boolean available = bookingService.isRoomAvailableForDates(roomId, checkInDate, checkOutDate);
+        return ResponseEntity.ok(java.util.Map.of(
+                "roomId", roomId,
+                "checkInDate", checkInDate,
+                "checkOutDate", checkOutDate,
+                "available", available
+        ));
+    }
+
+    @PostMapping("/availability/batch")
+    public ResponseEntity<java.util.Map<Long, Boolean>> checkBatchAvailability(
+            @RequestBody AvailabilityBatchRequest request) {
+        java.util.Map<Long, Boolean> availability = bookingService.checkBatchAvailability(
+                request.getRoomIds(), request.getCheckInDate(), request.getCheckOutDate()
+        );
+        return ResponseEntity.ok(availability);
     }
 }

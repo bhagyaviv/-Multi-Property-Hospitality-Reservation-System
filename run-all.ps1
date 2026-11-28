@@ -61,6 +61,7 @@ $pProperty = Start-ServiceProcess "property-service" "property-service\target\pr
 $pRoom = Start-ServiceProcess "room-service" "room-service\target\room-service-1.0.0.jar" 8083
 $pBooking = Start-ServiceProcess "booking-service" "booking-service\target\booking-service-1.0.0.jar" 8084
 $pNotif = Start-ServiceProcess "notification-service" "notification-service\target\notification-service-1.0.0.jar" 8085
+$pAi = Start-ServiceProcess "ai-recommendation-service" "ai-recommendation-service\target\ai-recommendation-service-1.0.0.jar" 8086
 
 # Wait for domain services
 Wait-ForPort 8081 "User Service" 120
@@ -68,6 +69,7 @@ Wait-ForPort 8082 "Property Service" 120
 Wait-ForPort 8083 "Room Service" 120
 Wait-ForPort 8084 "Booking Service" 120
 Wait-ForPort 8085 "Notification Service" 120
+Wait-ForPort 8086 "AI Recommendation Service" 120
 
 # 3. API Gateway
 $pGateway = Start-ServiceProcess "api-gateway" "api-gateway\target\api-gateway-1.0.0.jar" 8090
@@ -92,9 +94,10 @@ Write-Host "Property Service : http://localhost:8082" -ForegroundColor Cyan
 Write-Host "Room Service     : http://localhost:8083" -ForegroundColor Cyan
 Write-Host "Booking Service  : http://localhost:8084" -ForegroundColor Cyan
 Write-Host "Notification Svc : http://localhost:8085" -ForegroundColor Cyan
+Write-Host "AI Assistant Svc : http://localhost:8086" -ForegroundColor Cyan
 Write-Host "=======================================================`n" -ForegroundColor Cyan
 
 Write-Host "All processes are active in background. Run .\stop-all-services.ps1 to stop all.`n" -ForegroundColor Green
 
-$processes = @($pEureka, $pUser, $pProperty, $pRoom, $pBooking, $pNotif, $pGateway, $pFe)
+$processes = @($pEureka, $pUser, $pProperty, $pRoom, $pBooking, $pNotif, $pAi, $pGateway, $pFe)
 $processes | Wait-Process

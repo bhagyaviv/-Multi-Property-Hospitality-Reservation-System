@@ -11,11 +11,13 @@ import BookingModal from './components/BookingModal';
 import MyBookings from './components/MyBookings';
 import Notifications from './components/Notifications';
 import AdminDashboard from './components/AdminDashboard';
+import AiAssistant from './components/AiAssistant';
 
 export default function App() {
   const [activePage, setActivePage] = useState('home');
   const [selectedPropertyId, setSelectedPropertyId] = useState(null);
   const [selectedRoomForBooking, setSelectedRoomForBooking] = useState(null);
+  const [aiPrefillDates, setAiPrefillDates] = useState({ checkIn: '', checkOut: '' });
 
   return (
     <AuthProvider>
@@ -50,7 +52,17 @@ export default function App() {
           {activePage === 'booking-modal' && (
             <BookingModal
               room={selectedRoomForBooking}
+              initialCheckIn={aiPrefillDates.checkIn}
+              initialCheckOut={aiPrefillDates.checkOut}
               setActivePage={setActivePage}
+            />
+          )}
+
+          {activePage === 'ai-assistant' && (
+            <AiAssistant
+              setActivePage={setActivePage}
+              setSelectedRoomForBooking={setSelectedRoomForBooking}
+              setAiPrefillDates={setAiPrefillDates}
             />
           )}
 

@@ -56,6 +56,11 @@ spring:
           predicates:
             - Path=/api/notifications/**
 
+        - id: ai-recommendation-service
+          uri: lb://ai-recommendation-service
+          predicates:
+            - Path=/api/ai/**
+
 eureka:
   client:
     service-url:

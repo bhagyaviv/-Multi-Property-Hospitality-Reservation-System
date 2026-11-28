@@ -20,12 +20,12 @@ function formatRemaining(seconds) {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
-export default function BookingModal({ room, setActivePage }) {
+export default function BookingModal({ room, initialCheckIn = '', initialCheckOut = '', setActivePage }) {
   const { user } = useAuth();
   const today = new Date().toISOString().split('T')[0];
 
-  const [checkIn, setCheckIn] = useState('');
-  const [checkOut, setCheckOut] = useState('');
+  const [checkIn, setCheckIn] = useState(initialCheckIn);
+  const [checkOut, setCheckOut] = useState(initialCheckOut);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 

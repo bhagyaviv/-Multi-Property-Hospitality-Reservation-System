@@ -283,4 +283,35 @@ class BookingControllerTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error").value("Unauthorized"));
     }
+
+    @Test
+    @DisplayName("GET /api/bookings/availability and POST /api/bookings/availability/batch return availability")
+    void testAvailabilityEndpoints() throws Exception {
+        LocalDate checkIn = LocalDate.now().plusDays(5);
+        LocalDate checkOut = LocalDate.now().plusDays(7);
+
+        when(bookingService.isRoomAvailableForDates(101L, checkIn, checkOut)).thenReturn(true);
+        when(bookingService.checkBatchAvailability(java.util.List.of(101L, 102L), checkIn, checkOut))
+                .thenReturn(java.util.Map.of(101L, true, 102L, false));
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/bookings/availability")
+                        .param("roomId", "101")
+                        .param("checkInDate", checkIn.toString())
+                        .param("checkOutDate", checkOut.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.available").value(true));
+
+        com.hospitality.booking.dto.AvailabilityBatchRequest batchReq =
+                new com.hospitality.booking.dto.AvailabilityBatchRequest();
+        batchReq.setRoomIds(java.util.List.of(101L, 102L));
+        batchReq.setCheckInDate(checkIn);
+        batchReq.setCheckOutDate(checkOut);
+
+        mockMvc.perform(post("/api/bookings/availability/batch")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(batchReq)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.101").value(true))
+                .andExpect(jsonPath("$.102").value(false));
+    }
 }

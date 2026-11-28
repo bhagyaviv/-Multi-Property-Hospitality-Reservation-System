@@ -1,4 +1,4 @@
-$ports = @(8761, 8090, 8081, 8082, 8083, 8084, 8085, 5173)
+$ports = @(8761, 8090, 8081, 8082, 8083, 8084, 8085, 8086, 5173)
 $names = @{
     8761 = "Eureka Server"
     8090 = "API Gateway"
@@ -7,6 +7,7 @@ $names = @{
     8083 = "Room Service"
     8084 = "Booking Service"
     8085 = "Notification Service"
+    8086 = "AI Recommendation Service"
     5173 = "Vite React Frontend"
 }
 
@@ -24,7 +25,7 @@ foreach ($p in $ports) {
 }
 
 if ($allOk) {
-    Write-Host "`n>>> ALL 8 SERVICES ARE HEALTHY AND ACCESSIBLE ON LOCALHOST! <<<" -ForegroundColor Green
+    Write-Host "`n>>> ALL 9 SERVICES ARE HEALTHY AND ACCESSIBLE ON LOCALHOST! <<<" -ForegroundColor Green
 } else {
     Write-Host "`n>>> SOME SERVICES FAILED TO RESPOND! <<<" -ForegroundColor Red
 }

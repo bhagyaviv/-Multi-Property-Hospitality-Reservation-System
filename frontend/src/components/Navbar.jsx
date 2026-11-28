@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { notificationAPI } from '../services/api';
-import { Hotel, Bell, CalendarCheck, ShieldCheck, LogOut, LogIn, UserPlus } from 'lucide-react';
+import { Hotel, Bell, CalendarCheck, ShieldCheck, LogOut, LogIn, UserPlus, Sparkles } from 'lucide-react';
 
 export default function Navbar({ activePage, setActivePage }) {
   const { user, isAdmin, logout } = useAuth();
@@ -46,6 +46,14 @@ export default function Navbar({ activePage, setActivePage }) {
             onClick={() => setActivePage('rooms')}
           >
             Rooms
+          </button>
+          <button
+            className={`nav-link ${activePage === 'ai-assistant' ? 'active' : ''}`}
+            onClick={() => setActivePage('ai-assistant')}
+            style={{ color: activePage === 'ai-assistant' ? undefined : 'var(--primary)', fontWeight: 600 }}
+          >
+            <Sparkles size={16} />
+            AI Assistant
           </button>
 
           {user && (

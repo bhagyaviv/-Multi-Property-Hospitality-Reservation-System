@@ -317,6 +317,41 @@ public class BookingService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * Checks date-specific availability for a single room, expiring overdue holds first.
+     * Returns true if no CONFIRMED or active PENDING_PAYMENT booking overlaps the requested dates.
+     */
+    @Transactional
+    public boolean isRoomAvailableForDates(Long roomId, LocalDate checkInDate, LocalDate checkOutDate) {
+        if (roomId == null || checkInDate == null || checkOutDate == null || !checkOutDate.isAfter(checkInDate)) {
+            throw new InvalidBookingDatesException("Valid roomId, checkInDate, and checkOutDate (after checkInDate) are required");
+        }
+        expireOverdueBookingsForRoom(roomId);
+        return bookingRepository.countOverlappingBookings(roomId, checkInDate, checkOutDate) == 0;
+    }
+
+    /**
+     * Batch date-specific availability check for multiple rooms without exposing user booking details.
+     */
+    @Transactional
+    public java.util.Map<Long, Boolean> checkBatchAvailability(List<Long> roomIds, LocalDate checkInDate, LocalDate checkOutDate) {
+        if (checkInDate == null || checkOutDate == null || !checkOutDate.isAfter(checkInDate)) {
+            throw new InvalidBookingDatesException("Valid checkInDate and checkOutDate (after checkInDate) are required");
+        }
+        expireOverdueBookings();
+        java.util.Map<Long, Boolean> result = new java.util.HashMap<>();
+        if (roomIds == null) {
+            return result;
+        }
+        for (Long roomId : roomIds) {
+            if (roomId != null) {
+                boolean available = bookingRepository.countOverlappingBookings(roomId, checkInDate, checkOutDate) == 0;
+                result.put(roomId, available);
+            }
+        }
+        return result;
+    }
+
     private void releaseRoomIfUnused(Long roomId) {
         LocalDate today = LocalDate.now();
         long activeToday = bookingRepository.countOverlappingBookings(roomId, today, today.plusDays(1));

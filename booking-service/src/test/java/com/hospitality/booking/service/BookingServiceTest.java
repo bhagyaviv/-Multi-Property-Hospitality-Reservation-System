@@ -530,4 +530,20 @@ class BookingServiceTest {
         assertEquals(1, successCount.get());
         assertEquals(1, conflictCount.get());
     }
+
+    @Test
+    @DisplayName("Should check batch room availability for date range accurately")
+    void testCheckBatchAvailability() {
+        LocalDate checkIn = LocalDate.now().plusDays(10);
+        LocalDate checkOut = LocalDate.now().plusDays(12);
+
+        when(bookingRepository.countOverlappingBookings(101L, checkIn, checkOut)).thenReturn(0L);
+        when(bookingRepository.countOverlappingBookings(102L, checkIn, checkOut)).thenReturn(1L);
+
+        java.util.Map<Long, Boolean> result = bookingService.checkBatchAvailability(
+                java.util.List.of(101L, 102L), checkIn, checkOut);
+
+        assertEquals(Boolean.TRUE, result.get(101L));
+        assertEquals(Boolean.FALSE, result.get(102L));
+    }
 }
