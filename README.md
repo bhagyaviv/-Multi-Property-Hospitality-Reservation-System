@@ -5,7 +5,7 @@ A secure, scalable, and modular enterprise hospitality reservation and managemen
 ---
 
 ## 1. Project Title
-**PS004 – Multi-Property Hospitality Reservation & Management System**
+**PS004 – Multi-Property Hospitality Reservations & Management System**
 
 ---
 
