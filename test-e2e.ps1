@@ -5,14 +5,20 @@ Write-Host "`n=======================================================" -Foregrou
 Write-Host "   RUNNING COMPREHENSIVE END-TO-END ACCEPTANCE TEST    " -ForegroundColor Cyan
 Write-Host "=======================================================`n" -ForegroundColor Cyan
 
-# 1. Login User A and User B
+# 1. Register (if absent) & Login User A and User B
 Write-Host "1. Logging in User A (Guest)..." -ForegroundColor Yellow
+try {
+    Invoke-RestMethod -Uri "http://localhost:8090/api/users/register" -Method Post -ContentType "application/json" -Body '{"name":"User A","email":"usera@hospitality.com","password":"user123","role":"USER"}' | Out-Null
+} catch {}
 $userAAuth = Invoke-RestMethod -Uri "http://localhost:8090/api/users/login" -Method Post -ContentType "application/json" -Body '{"email":"usera@hospitality.com","password":"user123"}'
 $userAToken = $userAAuth.token
 $userAId = $userAAuth.userId
 Write-Host "   -> User A Token acquired (User ID: $userAId)" -ForegroundColor Green
 
 Write-Host "`n2. Logging in User B (Guest)..." -ForegroundColor Yellow
+try {
+    Invoke-RestMethod -Uri "http://localhost:8090/api/users/register" -Method Post -ContentType "application/json" -Body '{"name":"User B","email":"userb@hospitality.com","password":"user123","role":"USER"}' | Out-Null
+} catch {}
 $userBAuth = Invoke-RestMethod -Uri "http://localhost:8090/api/users/login" -Method Post -ContentType "application/json" -Body '{"email":"userb@hospitality.com","password":"user123"}'
 $userBToken = $userBAuth.token
 $userBId = $userBAuth.userId
