@@ -46,7 +46,9 @@ api.interceptors.response.use(
 export const authAPI = {
   register: (data) => api.post('/api/users/register', data),
   login: (data) => api.post('/api/users/login', data),
-  getUser: (id) => api.get(`/api/users/${id}`)
+  getUser: (id) => api.get(`/api/users/${id}`),
+  forgotPassword: (email) => api.post('/api/auth/forgot-password', { email }),
+  resetPassword: (data) => api.post('/api/auth/reset-password', data)
 };
 
 export const propertyAPI = {

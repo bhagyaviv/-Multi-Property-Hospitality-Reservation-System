@@ -22,6 +22,7 @@ A production-ready, containerized Spring Boot microservices platform built with 
 
 ## 2. Key Implemented Features
 - **Zero-Trust JWT & RBAC:** Stateless HS256 JWT validation on all protected microservices; `CUSTOMER` vs `ADMIN` enforcement; strict ownership checks.
+- **Secure Forgot & Reset Password:** `POST /api/auth/forgot-password` & `POST /api/auth/reset-password` with SHA-256 hashed single-use 15-minute tokens, rate limiting, Gmail SMTP reset links, and React `/forgot-password` & `/reset-password` flows.
 - **Double-Booking Prevention & Payment Countdown:** `PENDING_PAYMENT` holds with configurable deadline (`BOOKING_PAYMENT_DEADLINE_SECONDS`), live countdown UI, backend `@Scheduled` expiry & room release, and simulated payment flow.
 - **Gmail SMTP Email Confirmation:** Resolves authenticated customer's registered email from trusted `user-service` data, prevents duplicates, preserves confirmed bookings on SMTP failure, and tracks `SENT` / `FAILED` / `SKIPPED`.
 - **AI Travel & Hotel Recommendation Assistant:** Natural-language search, budget/location/amenity/date matching grounded 100% in live `property-service`, `room-service`, and `booking-service` data, 2–3 property comparison, and `Select & Book` handoff.
@@ -71,3 +72,4 @@ npm run build
 - [CLOUD_DEPLOYMENT.md](CLOUD_DEPLOYMENT.md)
 - [REVIEW3_DEMO_GUIDE.md](REVIEW3_DEMO_GUIDE.md)
 - [VIVA_PREPARATION.md](VIVA_PREPARATION.md)
+- [PASSWORD_RESET_DOCUMENTATION.md](PASSWORD_RESET_DOCUMENTATION.md)

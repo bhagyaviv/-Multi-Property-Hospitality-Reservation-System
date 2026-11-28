@@ -64,9 +64,18 @@ export default function Login({ setActivePage }) {
           </div>
 
           <div>
-            <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-              Password
-            </label>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
+              <label style={{ fontSize: '0.85rem', fontWeight: 600 }}>
+                Password
+              </label>
+              <button
+                type="button"
+                onClick={() => setActivePage('forgot-password')}
+                style={{ fontSize: '0.82rem', color: 'var(--primary)', fontWeight: 600, background: 'none', padding: 0 }}
+              >
+                Forgot Password?
+              </button>
+            </div>
             <input
               type="password"
               required

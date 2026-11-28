@@ -2,6 +2,7 @@ package com.hospitality.notification.service;
 
 import com.hospitality.notification.dto.BookingConfirmationEmailRequest;
 import com.hospitality.notification.dto.EmailDeliveryResponse;
+import com.hospitality.notification.dto.PasswordResetEmailRequest;
 import com.hospitality.notification.entity.EmailLog;
 import com.hospitality.notification.repository.EmailLogRepository;
 import org.slf4j.Logger;
@@ -152,5 +153,73 @@ public class EmailService {
     private String truncate(String value, int maxLen) {
         if (value == null) return null;
         return value.length() <= maxLen ? value : value.substring(0, maxLen);
+    }
+
+    /**
+     * Sends a password reset email via Gmail SMTP without logging the reset link or token.
+     */
+    public EmailDeliveryResponse sendPasswordResetEmail(PasswordResetEmailRequest request) {
+        String recipient = request.getRecipientEmail();
+        String maskedRecipient = maskEmail(recipient);
+
+        if (!emailEnabled || mailSender == null
+                || mailUsername == null || mailUsername.isBlank()
+                || mailPassword == null || mailPassword.isBlank()) {
+            String reason = "Gmail SMTP credentials not configured (set MAIL_USERNAME and MAIL_PASSWORD environment variables).";
+            logger.warn("Skipping password reset email for {}: {}", maskedRecipient, reason);
+            return new EmailDeliveryResponse(null, recipient, false, "SKIPPED", reason);
+        }
+
+        try {
+            String effectiveFrom = (fromAddress != null && !fromAddress.isBlank()) ? fromAddress : mailUsername;
+
+            SimpleMailMessage message = new SimpleMailMessage();
+            message.setFrom(effectiveFrom);
+            message.setTo(recipient);
+            message.setSubject("GrandStay Password Reset Request");
+            message.setText(buildPasswordResetBody(request));
+
+            mailSender.send(message);
+
+            logger.info("Password reset email sent to {}", maskedRecipient);
+            return new EmailDeliveryResponse(
+                    null,
+                    recipient,
+                    true,
+                    "SENT",
+                    "Password reset instructions sent."
+            );
+        } catch (Exception ex) {
+            String errMsg = ex.getMessage() != null ? ex.getMessage() : "Unknown SMTP error";
+            logger.error("Failed to send password reset email to {}: {}", maskedRecipient, errMsg);
+            return new EmailDeliveryResponse(
+                    null,
+                    recipient,
+                    false,
+                    "FAILED",
+                    "Email delivery failed."
+            );
+        }
+    }
+
+    private String buildPasswordResetBody(PasswordResetEmailRequest req) {
+        String name = (req.getCustomerName() != null && !req.getCustomerName().isBlank())
+                ? req.getCustomerName()
+                : "Valued Guest";
+        int mins = req.getExpiryMinutes() > 0 ? req.getExpiryMinutes() : 15;
+        return String.format(
+                "Hello %s,%n%n" +
+                "We received a request to reset the password for your GrandStay Hospitality account.%n%n" +
+                "Click the secure link below to set a new password (valid for %d minutes):%n" +
+                "%s%n%n" +
+                "For your security, this link can only be used once and will expire in %d minutes.%n" +
+                "If you did not request a password reset, you can safely ignore this email — your password will remain unchanged.%n%n" +
+                "Warm regards,%n" +
+                "GrandStay Hospitality Security Team%n",
+                name,
+                mins,
+                req.getResetLink(),
+                mins
+        );
     }
 }

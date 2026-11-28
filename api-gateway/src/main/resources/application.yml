@@ -36,6 +36,11 @@ spring:
           predicates:
             - Path=/api/users/**
 
+        - id: user-auth-service
+          uri: lb://user-service
+          predicates:
+            - Path=/api/auth/**
+
         - id: property-service
           uri: lb://property-service
           predicates:

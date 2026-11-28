@@ -4,6 +4,7 @@ import com.hospitality.notification.dto.BookingConfirmationEmailRequest;
 import com.hospitality.notification.dto.EmailDeliveryResponse;
 import com.hospitality.notification.dto.NotificationRequest;
 import com.hospitality.notification.dto.NotificationResponse;
+import com.hospitality.notification.dto.PasswordResetEmailRequest;
 import com.hospitality.notification.security.SecurityUtils;
 import com.hospitality.notification.security.UserPrincipal;
 import com.hospitality.notification.service.EmailService;
@@ -67,6 +68,17 @@ public class NotificationController {
             throw new AccessDeniedException("Regular users are not authorized to trigger confirmation emails directly");
         }
         EmailDeliveryResponse result = emailService.sendBookingConfirmationEmail(request);
+        return ResponseEntity.ok(result);
+    }
+
+    @PostMapping("/email/password-reset")
+    public ResponseEntity<EmailDeliveryResponse> sendPasswordResetEmail(
+            @Valid @RequestBody PasswordResetEmailRequest request) {
+        UserPrincipal currentUser = SecurityUtils.getCurrentUser();
+        if (currentUser != null && !SecurityUtils.isCurrentUserAdmin()) {
+            throw new AccessDeniedException("Regular users are not authorized to trigger password reset emails directly");
+        }
+        EmailDeliveryResponse result = emailService.sendPasswordResetEmail(request);
         return ResponseEntity.ok(result);
     }
 }

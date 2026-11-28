@@ -6,7 +6,7 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-1234}
     ports:
-      - "3307:3306"
+      - "${MYSQL_HOST_PORT:-3307}:3306"
     volumes:
       - mysql_data:/var/lib/mysql
       - ./database-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
@@ -54,6 +54,7 @@ services:
       EUREKA_PREFER_IP: "true"
       JWT_SECRET: ${JWT_SECRET:-HospitalityManagementSecretKeyWith256BitsMinimumForSecurityAuthenticationKey12345}
       JWT_EXPIRATION: ${JWT_EXPIRATION:-86400000}
+      FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-http://localhost:3001}
     networks:
       - grandstay-net
 
@@ -217,7 +218,7 @@ services:
       api-gateway:
         condition: service_started
     ports:
-      - "3000:80"
+      - "${FRONTEND_HOST_PORT:-3001}:80"
     networks:
       - grandstay-net
 
