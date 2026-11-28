@@ -1,0 +1,20 @@
+name: Hospitality Reservation Environment
+values:
+  - key: gateway_url
+    value: 'http://localhost:8090'
+  - key: admin_jwt_token
+    value: ''
+  - key: user_a_jwt_token
+    value: ''
+  - key: user_b_jwt_token
+    value: ''
+  - key: property_id
+    value: '1'
+  - key: room_id
+    value: '1'
+  - key: user_a_id
+    value: '1'
+  - key: user_b_id
+    value: '2'
+  - key: booking_id
+    value: '1'

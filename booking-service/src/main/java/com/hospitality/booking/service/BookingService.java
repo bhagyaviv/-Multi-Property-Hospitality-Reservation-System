@@ -11,9 +11,14 @@ import com.hospitality.booking.exception.RoomAlreadyBookedException;
 import com.hospitality.booking.repository.BookingRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpStatusCodeException;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -149,9 +154,22 @@ public class BookingService {
     private RoomDTO fetchRoomDetails(Long roomId) {
         try {
             return restTemplate.getForObject("http://room-service/api/rooms/" + roomId, RoomDTO.class);
+        } catch (HttpClientErrorException e) {
+            if (e.getStatusCode() == HttpStatus.NOT_FOUND) {
+                logger.warn("Room not found in room-service for roomId: {}", roomId);
+                throw new ResourceNotFoundException("Room not found with id: " + roomId);
+            }
+            logger.error("Room service returned client error {}: {}", e.getStatusCode(), e.getMessage());
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Downstream room service returned an error");
+        } catch (ResourceAccessException e) {
+            logger.error("Room service is unreachable or timed out for roomId: {}", roomId, e);
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Room service is currently unreachable");
+        } catch (HttpStatusCodeException e) {
+            logger.error("Room service returned server error {}: {}", e.getStatusCode(), e.getMessage());
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Downstream room service returned an error");
         } catch (Exception e) {
             logger.error("Failed to fetch room details from room-service for roomId: {}", roomId, e);
-            throw new ResourceNotFoundException("Room not found with id: " + roomId);
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error communicating with room service");
         }
     }
 

@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{gateway_url}}/api/bookings/{{booking_id}}/cancel"
+method: PUT
+headers:
+  Authorization: Bearer {{user_a_jwt_token}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code is 200 OK and status is CANCELLED', function () {
+          pm.response.to.have.status(200);
+          var json = pm.response.json();
+          pm.expect(json.status).to.eql('CANCELLED');
+      });
+    language: text/javascript
+order: 3000

@@ -1,0 +1,27 @@
+$kind: http-request
+name: 4.1 User A Books Room 101 (2026-09-20 to 2026-09-22) -> SUCCESS
+url: "{{gateway_url}}/api/bookings"
+method: POST
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{user_a_jwt_token}}
+body:
+  type: text
+  content: |-
+    {
+      "userId": {{user_a_id}},
+      "roomId": {{room_id}},
+      "checkInDate": "2026-09-20",
+      "checkOutDate": "2026-09-22"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('User A Booking SUCCESS (201 Created)', function () {
+          pm.response.to.have.status(201);
+      });
+      var json = pm.response.json();
+      pm.expect(json.status).to.eql('CONFIRMED');
+      pm.environment.set('booking_id', json.bookingId);
+    language: text/javascript
+order: 1000

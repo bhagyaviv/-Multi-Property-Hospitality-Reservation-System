@@ -2,10 +2,13 @@ package com.hospitality.notification.controller;
 
 import com.hospitality.notification.dto.NotificationRequest;
 import com.hospitality.notification.dto.NotificationResponse;
+import com.hospitality.notification.security.SecurityUtils;
+import com.hospitality.notification.security.UserPrincipal;
 import com.hospitality.notification.service.NotificationService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -22,18 +25,31 @@ public class NotificationController {
 
     @PostMapping
     public ResponseEntity<NotificationResponse> createNotification(@Valid @RequestBody NotificationRequest request) {
+        UserPrincipal currentUser = SecurityUtils.getCurrentUser();
+        if (currentUser != null && !SecurityUtils.isCurrentUserAdmin()) {
+            throw new AccessDeniedException("Regular users are not authorized to create notifications directly");
+        }
         NotificationResponse created = notificationService.createNotification(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @GetMapping("/user/{userId}")
     public ResponseEntity<List<NotificationResponse>> getNotificationsByUserId(@PathVariable("userId") Long userId) {
+        UserPrincipal currentUser = SecurityUtils.getCurrentUser();
+        if (currentUser != null && !SecurityUtils.isCurrentUserAdmin() && !userId.equals(currentUser.userId())) {
+            throw new AccessDeniedException("You are not authorized to view another user's notifications");
+        }
         List<NotificationResponse> notifications = notificationService.getNotificationsByUserId(userId);
         return ResponseEntity.ok(notifications);
     }
 
     @PutMapping("/{id}/read")
     public ResponseEntity<NotificationResponse> markAsRead(@PathVariable("id") Long id) {
+        NotificationResponse existing = notificationService.getNotificationById(id);
+        UserPrincipal currentUser = SecurityUtils.getCurrentUser();
+        if (currentUser != null && !SecurityUtils.isCurrentUserAdmin() && !existing.getUserId().equals(currentUser.userId())) {
+            throw new AccessDeniedException("You are not authorized to mark this notification as read");
+        }
         NotificationResponse updated = notificationService.markAsRead(id);
         return ResponseEntity.ok(updated);
     }

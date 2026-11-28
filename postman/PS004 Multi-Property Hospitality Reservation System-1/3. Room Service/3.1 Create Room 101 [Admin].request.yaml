@@ -1,0 +1,27 @@
+$kind: http-request
+url: "{{gateway_url}}/api/rooms"
+method: POST
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{admin_jwt_token}}
+body:
+  type: text
+  content: |-
+    {
+      "propertyId": {{property_id}},
+      "roomNumber": "101",
+      "roomType": "Deluxe Double",
+      "price": 180.0,
+      "capacity": 2,
+      "availabilityStatus": "AVAILABLE"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code is 201 Created', function () {
+          pm.response.to.have.status(201);
+      });
+      var json = pm.response.json();
+      pm.environment.set('room_id', json.roomId);
+    language: text/javascript
+order: 1000

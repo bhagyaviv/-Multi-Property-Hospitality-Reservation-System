@@ -1,0 +1,10 @@
+# Use this workspace to collaborate
+workspace:
+  id: c13e552a-7142-4a24-bceb-8d6e09167af4
+
+localResources:
+  collections:
+    - ../PS004 Multi-Property Hospitality Reservation System
+    - ../PS004 Multi-Property Hospitality Reservation System-1
+  environments:
+    - ../Hospitality Reservation Environment.environment.yaml

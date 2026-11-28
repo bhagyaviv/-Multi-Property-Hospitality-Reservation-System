@@ -1,7 +1,7 @@
 # PowerShell Script to Stop All Hospitality Microservices & Frontend
 Write-Host "Stopping all running hospitality microservices and frontend..." -ForegroundColor Yellow
 
-$ports = @(8761, 8080, 8081, 8082, 8083, 8084, 8085, 5173)
+$ports = @(8761, 8090, 8080, 8081, 8082, 8083, 8084, 8085, 5173)
 
 foreach ($port in $ports) {
     $conns = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue

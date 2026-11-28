@@ -1,0 +1,3 @@
+$kind: collection
+name: PS004 Multi-Property Hospitality Reservation System
+description: Comprehensive Postman Test Collection for PS004 Stages 5-14 covering Eureka, API Gateway, User Service, Property Service, Room Service, Booking Service with Double Booking Prevention, and Notification Service.

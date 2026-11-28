@@ -1,5 +1,5 @@
 server:
-  port: 8080
+  port: 8090
 
 spring:
   application:
@@ -65,6 +65,6 @@ eureka:
   instance:
     hostname: localhost
     prefer-ip-address: false
-    status-page-url: http://localhost:8080/
-    home-page-url: http://localhost:8080/
+    status-page-url: http://localhost:8090/
+    home-page-url: http://localhost:8090/
     instance-id: localhost:${spring.application.name}:${server.port}

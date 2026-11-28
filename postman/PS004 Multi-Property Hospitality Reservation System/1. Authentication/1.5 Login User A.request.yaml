@@ -1,0 +1,23 @@
+$kind: http-request
+url: "{{gateway_url}}/api/users/login"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "email": "usera@hospitality.com",
+      "password": "user123"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code is 200 OK', function () {
+          pm.response.to.have.status(200);
+      });
+      var json = pm.response.json();
+      pm.environment.set('user_a_jwt_token', json.token);
+      pm.environment.set('user_a_id', json.userId);
+    language: text/javascript
+order: 5000

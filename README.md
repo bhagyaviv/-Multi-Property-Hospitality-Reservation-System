@@ -67,7 +67,7 @@ Traditional hospitality reservation platforms often suffer from monolithic archi
 | Microservice | Port | Database Schema | Description |
 |---|---|---|---|
 | `eureka-server` | **8761** | N/A | Service discovery and registry |
-| `api-gateway` | **8080** | N/A | Central routing, CORS & discovery locator |
+| `api-gateway` | **8090** | N/A | Central routing, CORS & discovery locator |
 | `user-service` | **8081** | `hospitality_user_db` | User registration, login, JWT & security |
 | `property-service` | **8082** | `hospitality_property_db` | Multi-property catalog and search |
 | `room-service` | **8083** | `hospitality_room_db` | Room inventory and availability |
@@ -83,7 +83,7 @@ Traditional hospitality reservation platforms often suffer from monolithic archi
                               [ React Frontend (Port 5173) ]
                                             │
                                             ▼
-                              [ API Gateway (Port 8080) ]
+                              [ API Gateway (Port 8090) ]
                                             │
         ┌──────────────┬────────────────────┼──────────────────┬─────────────────┐
         ▼              ▼                    ▼                  ▼                 ▼
@@ -155,7 +155,7 @@ Traditional hospitality reservation platforms often suffer from monolithic archi
 
 ## 9. API Endpoints
 
-All endpoints are routed through the API Gateway on `http://localhost:8080`:
+All endpoints are routed through the API Gateway on `http://localhost:8090`:
 
 ### User Service (`/api/users/**`)
 - `POST /api/users/register` - Register new user (USER or ADMIN)
@@ -289,7 +289,7 @@ java -jar booking-service/target/booking-service-1.0.0.jar
 # 6. Notification Service (8085)
 java -jar notification-service/target/notification-service-1.0.0.jar
 
-# 7. API Gateway (8080)
+# 7. API Gateway (8090)
 java -jar api-gateway/target/api-gateway-1.0.0.jar
 
 # 8. React Frontend (5173)
@@ -299,7 +299,7 @@ npm run dev
 
 ### Step 4: Access Applications
 - **React Frontend**: `http://localhost:5173`
-- **API Gateway**: `http://localhost:8080`
+- **API Gateway**: `http://localhost:8090`
 - **Eureka Dashboard**: `http://localhost:8761`
 
 ---

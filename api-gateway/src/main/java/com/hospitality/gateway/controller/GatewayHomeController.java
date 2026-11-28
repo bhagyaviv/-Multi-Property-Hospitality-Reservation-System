@@ -16,7 +16,7 @@ public class GatewayHomeController {
             <head>
                 <meta charset="UTF-8">
                 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                <title>GrandStay - API Gateway (:8080)</title>
+                <title>GrandStay - API Gateway (:8090)</title>
                 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
                 <style>
                     :root {
@@ -167,12 +167,12 @@ public class GatewayHomeController {
                             <span>🏨 GrandStay API Gateway</span>
                         </div>
                         <div class="status-pill">
-                            <span class="pulse"></span> Online (:8080)
+                            <span class="pulse"></span> Online (:8090)
                         </div>
                     </div>
 
                     <p class="desc">
-                        You have connected to the central <strong>Spring Cloud API Gateway (Port 8080)</strong>. 
+                        You have connected to the central <strong>Spring Cloud API Gateway (Port 8090)</strong>. 
                         It provides routing, load balancing, and CORS mediation across all microservices. 
                         To access the user-facing web application, please open the React Frontend below.
                     </p>

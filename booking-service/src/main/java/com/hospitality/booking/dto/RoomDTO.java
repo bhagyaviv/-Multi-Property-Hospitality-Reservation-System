@@ -11,6 +11,16 @@ public class RoomDTO {
 
     public RoomDTO() {}
 
+    public RoomDTO(Long roomId, Long propertyId, String roomNumber, String roomType, Double price, Integer capacity, String availabilityStatus) {
+        this.roomId = roomId;
+        this.propertyId = propertyId;
+        this.roomNumber = roomNumber;
+        this.roomType = roomType;
+        this.price = price;
+        this.capacity = capacity;
+        this.availabilityStatus = availabilityStatus;
+    }
+
     public Long getRoomId() {
         return roomId;
     }

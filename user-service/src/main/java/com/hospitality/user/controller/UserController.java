@@ -8,6 +8,9 @@ import com.hospitality.user.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import com.hospitality.user.security.SecurityUtils;
+import com.hospitality.user.security.UserPrincipal;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -34,6 +37,10 @@ public class UserController {
 
     @GetMapping("/{id}")
     public ResponseEntity<UserDTO> getUserById(@PathVariable("id") Long id) {
+        UserPrincipal currentUser = SecurityUtils.getCurrentUser();
+        if (currentUser != null && !SecurityUtils.isCurrentUserAdmin() && !id.equals(currentUser.userId())) {
+            throw new AccessDeniedException("You are not authorized to view another user's profile");
+        }
         UserDTO userDTO = userService.getUserById(id);
         return ResponseEntity.ok(userDTO);
     }

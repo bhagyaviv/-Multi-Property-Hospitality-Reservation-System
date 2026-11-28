@@ -24,7 +24,7 @@ Start-Process java -ArgumentList "-jar", "notification-service\target\notificati
 
 Start-Sleep -Seconds 10
 
-Write-Host "7. Starting API Gateway (Port 8080)..." -ForegroundColor Yellow
+Write-Host "7. Starting API Gateway (Port 8090)..." -ForegroundColor Yellow
 Start-Process java -ArgumentList "-jar", "api-gateway\target\api-gateway-1.0.0.jar"
 
 Start-Sleep -Seconds 5
@@ -34,5 +34,5 @@ Start-Process cmd -ArgumentList "/c", "cd frontend && npm run dev"
 
 Write-Host "`nAll services successfully initiated!" -ForegroundColor Green
 Write-Host "Eureka Dashboard : http://localhost:8761" -ForegroundColor Cyan
-Write-Host "API Gateway      : http://localhost:8080" -ForegroundColor Cyan
+Write-Host "API Gateway      : http://localhost:8090" -ForegroundColor Cyan
 Write-Host "React Frontend   : http://localhost:5173" -ForegroundColor Cyan

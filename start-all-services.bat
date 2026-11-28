@@ -24,8 +24,8 @@ start "Notification Service [8085]" cmd /c "java -jar notification-service\targe
 
 timeout /t 10
 
-echo Starting API Gateway (:8080)...
-start "API Gateway [8080]" cmd /c "java -jar api-gateway\target\api-gateway-1.0.0.jar"
+echo Starting API Gateway (:8090)...
+start "API Gateway [8090]" cmd /c "java -jar api-gateway\target\api-gateway-1.0.0.jar"
 
 timeout /t 5
 
@@ -37,7 +37,7 @@ cd ..
 echo ===================================================
 echo All microservices and frontend launched!
 echo Eureka Dashboard: http://localhost:8761
-echo API Gateway:      http://localhost:8080
+echo API Gateway:      http://localhost:8090
 echo Frontend UI:      http://localhost:5173
 echo ===================================================
 pause
