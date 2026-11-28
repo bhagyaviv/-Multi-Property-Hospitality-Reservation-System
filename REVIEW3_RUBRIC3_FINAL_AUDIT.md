@@ -27,7 +27,7 @@ Executed via `mvn test` (`jacoco-maven-plugin:0.8.12`) across all **9 Maven modu
 | `user-service` | **75.9%** (`356/469`) | **58.5%** (`55/94`) | `RootController`, `RestTemplateConfig` |
 | `room-service` | **75.5%** (`203/269`) | **59.4%** (`19/32`) | `RootController` |
 | `property-service` | **68.6%** (`142/207`) | **55.6%** (`10/18`) | `RootController` |
-| `booking-service` | **65.8%** (`514/781`) | **44.7%** (`102/228`) | `RootController`, `RestTemplateConfig`, `JwtAuthenticationFilter` (exercised in `test-e2e.ps1`; `BookingJwtUtilsTest` covers `JwtUtils`) |
+| `booking-service` | **68.4%** (`534/781`) | **48.2%** (`110/228`) | `RootController`, `RestTemplateConfig` (`BookingJwtAuthenticationFilterTest` covers `JwtAuthenticationFilter`) |
 | `api-gateway` | **50.0%** (`3/6`) | N/A (`0/0`) | YAML-configured Spring Cloud Gateway routes |
 | `eureka-server` | **33.3%** (`1/3`) | N/A (`0/0`) | Spring Boot Eureka bootstrap (`EurekaServerApplicationTest`) |
 
@@ -57,7 +57,7 @@ Executed via `mvn test` (`jacoco-maven-plugin:0.8.12`) across all **9 Maven modu
 ---
 
 ## 5. Final Verification Run Results
-- **Maven (`mvn test` across all 9 modules):** `BUILD SUCCESS` (`0` failures, `0` errors, `0` skipped)
-- **Frontend Unit Tests (`npm test` via Vitest):** `3` test files, `5` tests passed (`BookingModal.test.jsx`, `AiAssistant.test.jsx`, `PasswordReset.test.jsx`)
-- **Frontend Production Build (`npm run build`):** `vite build` succeeded cleanly (`dist/assets/index-D1-OpzoP.js`)
-- **Live E2E Acceptance Suite (`.\test-e2e.ps1` against Docker Gateway `:8090`):** `ALL END-TO-END ACCEPTANCE TESTS PASSED!`
+- **Maven (`mvn test` across all 9 modules):** `BUILD SUCCESS` (`151` tests run, `0` failures, `0` errors, `0` skipped)
+- **Frontend Unit Tests (`npm test` via Vitest):** `7` test files, `10` tests passed (`AuthContext.test.jsx`, `Login.test.jsx`, `MyBookings.test.jsx`, `AdminDashboard.test.jsx`, `BookingModal.test.jsx`, `AiAssistant.test.jsx`, `PasswordReset.test.jsx`)
+- **Frontend Production Build (`npm run build`):** `vite build` succeeded cleanly (`dist/assets/index-DcF_vTeK.js`)
+- **Live E2E Acceptance Suite (`.\test-e2e.ps1` against Docker Gateway `:8090`):** `ALL END-TO-END ACCEPTANCE TESTS PASSED!` (12 steps including Forgot/Reset Password validation and Admin booking cancellation)

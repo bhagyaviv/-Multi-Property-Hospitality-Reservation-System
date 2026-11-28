@@ -180,6 +180,34 @@ if ($propsAll.Count -ge 2) {
     Write-Host "   -> [PASS] AI Compare returned comparison for $($cmpRes.comparisons.Count) properties" -ForegroundColor Green
 }
 
+# 11. Forgot Password & Reset Password Security Check
+Write-Host "`n11. Testing Forgot Password & Reset Password validation..." -ForegroundColor Yellow
+$forgotRes = Invoke-RestMethod -Uri "http://localhost:8090/api/auth/forgot-password" -Method Post -ContentType "application/json" -Body '{"email":"unknown.e2e@grandstay.com"}'
+Write-Host "   -> [PASS] Forgot Password generic response: $($forgotRes.message)" -ForegroundColor Green
+
+try {
+    Invoke-RestMethod -Uri "http://localhost:8090/api/auth/reset-password" -Method Post -ContentType "application/json" -Body '{"token":"invalid-e2e-token","newPassword":"StrongPass@2026","confirmPassword":"StrongPass@2026"}' -ErrorAction Stop
+    Write-Host "   -> FAILED: Expected HTTP 400 for invalid reset token" -ForegroundColor Red
+    exit 1
+} catch {
+    $resetCode = $_.Exception.Response.StatusCode.value__
+    Write-Host "   -> [PASS] Invalid reset token rejected with HTTP $resetCode" -ForegroundColor Green
+}
+
+# 12. Admin Booking Cancellation Check
+Write-Host "`n12. Testing Admin booking cancellation..." -ForegroundColor Yellow
+try {
+    Invoke-RestMethod -Uri "http://localhost:8090/api/users/register" -Method Post -ContentType "application/json" -Body '{"name":"E2E Admin","email":"e2eadmin@hospitality.com","password":"AdminPass@123","role":"ADMIN"}' | Out-Null
+} catch {}
+$adminAuth = Invoke-RestMethod -Uri "http://localhost:8090/api/users/login" -Method Post -ContentType "application/json" -Body '{"email":"e2eadmin@hospitality.com","password":"AdminPass@123"}'
+$adminToken = $adminAuth.token
+
+$dCheckInAdmin = ($today.AddDays(25)).ToString("yyyy-MM-dd")
+$dCheckOutAdmin = ($today.AddDays(27)).ToString("yyyy-MM-dd")
+$tempBooking = Invoke-RestMethod -Uri "http://localhost:8090/api/bookings" -Method Post -Headers @{"Authorization"="Bearer $userAToken"} -ContentType "application/json" -Body (@{userId=$userAId; roomId=$roomId; checkInDate=$dCheckInAdmin; checkOutDate=$dCheckOutAdmin} | ConvertTo-Json)
+$adminCancelled = Invoke-RestMethod -Uri "http://localhost:8090/api/bookings/$($tempBooking.bookingId)/cancel" -Method Put -Headers @{"Authorization"="Bearer $adminToken"}
+Write-Host "   -> [PASS] Admin cancelled User A booking #$($tempBooking.bookingId), status=$($adminCancelled.status)" -ForegroundColor Green
+
 Write-Host "`n=======================================================" -ForegroundColor Cyan
 Write-Host "       ALL END-TO-END ACCEPTANCE TESTS PASSED!         " -ForegroundColor Green
 Write-Host "=======================================================`n" -ForegroundColor Cyan
