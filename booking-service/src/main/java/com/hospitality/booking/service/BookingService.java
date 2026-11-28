@@ -72,12 +72,12 @@ public class BookingService {
         // 3. Double booking prevention & temporary hold with per-room synchronization
         Object lock = roomLocks.computeIfAbsent(request.getRoomId(), k -> new Object());
         synchronized (lock) {
-            // Ensure any overdue pending bookings for this room are expired before checking overlap
+            // Ensure any overdue pending bookings for this room are expired before checking
+            // overlap
             expireOverdueBookingsForRoom(request.getRoomId());
 
             long overlappingCount = bookingRepository.countOverlappingBookings(
-                    request.getRoomId(), checkIn, checkOut
-            );
+                    request.getRoomId(), checkIn, checkOut);
 
             if (overlappingCount > 0) {
                 logger.warn("Double booking attempt detected for Room ID: {} between {} and {}",
@@ -116,14 +116,13 @@ public class BookingService {
                     "Your booking #" + saved.getBookingId() + " for room " + room.getRoomNumber() +
                             " (" + room.getRoomType() + ") is PENDING_PAYMENT. Complete payment before " +
                             saved.getPaymentDeadline() + " to confirm.",
-                    "BOOKING_PENDING_PAYMENT"
-            );
+                    "BOOKING_PENDING_PAYMENT");
 
             return mapToResponse(saved);
         }
     }
 
-    @Transactional(noRollbackFor = {PaymentFailedException.class, PaymentExpiredException.class})
+    @Transactional(noRollbackFor = { PaymentFailedException.class, PaymentExpiredException.class })
     public BookingResponse processPayment(Long bookingId, PaymentRequest paymentRequest, String authHeader) {
         Booking initial = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Booking not found with id: " + bookingId));
@@ -137,7 +136,8 @@ public class BookingService {
                 throw new IllegalStateException("Cannot process payment for a cancelled booking");
             }
 
-            if ("CONFIRMED".equalsIgnoreCase(booking.getStatus()) && "PAID".equalsIgnoreCase(booking.getPaymentStatus())) {
+            if ("CONFIRMED".equalsIgnoreCase(booking.getStatus())
+                    && "PAID".equalsIgnoreCase(booking.getPaymentStatus())) {
                 return mapToResponse(booking);
             }
 
@@ -150,8 +150,8 @@ public class BookingService {
             if (isExpired) {
                 expireBookingInternal(booking);
                 throw new PaymentExpiredException(
-                        "Payment deadline has passed. Booking #" + bookingId + " has expired and room availability has been released."
-                );
+                        "Payment deadline has passed. Booking #" + bookingId
+                                + " has expired and room availability has been released.");
             }
 
             // Simulated payment failure check
@@ -159,8 +159,8 @@ public class BookingService {
                 booking.setPaymentStatus("FAILED");
                 bookingRepository.save(booking);
                 throw new PaymentFailedException(
-                        "Simulated payment failed for booking #" + bookingId + ". Please retry before the payment deadline."
-                );
+                        "Simulated payment failed for booking #" + bookingId
+                                + ". Please retry before the payment deadline.");
             }
 
             // Successful payment -> Confirm booking
@@ -173,15 +173,15 @@ public class BookingService {
             }
 
             RoomDTO room = fetchRoomDetailsSafe(booking.getRoomId());
-            String roomLabel = room != null ? room.getRoomNumber() + " (" + room.getRoomType() + ")" : "ID " + booking.getRoomId();
+            String roomLabel = room != null ? room.getRoomNumber() + " (" + room.getRoomType() + ")"
+                    : "ID " + booking.getRoomId();
 
             sendNotification(
                     booking.getUserId(),
                     booking.getBookingId(),
                     "Your booking #" + booking.getBookingId() + " for room " + roomLabel +
                             " from " + booking.getCheckInDate() + " to " + booking.getCheckOutDate() + " is CONFIRMED.",
-                    "BOOKING_CONFIRMED"
-            );
+                    "BOOKING_CONFIRMED");
 
             // Prevent duplicate confirmation emails
             if (!Boolean.TRUE.equals(booking.getEmailSent())) {
@@ -197,8 +197,7 @@ public class BookingService {
     @Transactional
     public void expireOverdueBookings() {
         List<Booking> overdue = bookingRepository.findByStatusAndPaymentDeadlineBefore(
-                "PENDING_PAYMENT", LocalDateTime.now()
-        );
+                "PENDING_PAYMENT", LocalDateTime.now());
         for (Booking b : overdue) {
             Object lock = roomLocks.computeIfAbsent(b.getRoomId(), k -> new Object());
             synchronized (lock) {
@@ -214,8 +213,7 @@ public class BookingService {
 
     private void expireOverdueBookingsForRoom(Long roomId) {
         List<Booking> overdue = bookingRepository.findByRoomIdAndStatusAndPaymentDeadlineBefore(
-                roomId, "PENDING_PAYMENT", LocalDateTime.now()
-        );
+                roomId, "PENDING_PAYMENT", LocalDateTime.now());
         for (Booking b : overdue) {
             expireBookingInternal(b);
         }
@@ -236,8 +234,7 @@ public class BookingService {
                 booking.getBookingId(),
                 "Your booking #" + booking.getBookingId() + " for room ID " + booking.getRoomId() +
                         " has EXPIRED because payment was not completed before the deadline.",
-                "BOOKING_EXPIRED"
-        );
+                "BOOKING_EXPIRED");
         logger.info("Expired unpaid booking #{} for room ID {}", booking.getBookingId(), booking.getRoomId());
     }
 
@@ -275,9 +272,9 @@ public class BookingService {
                     updated.getUserId(),
                     updated.getBookingId(),
                     "Your booking #" + updated.getBookingId() + " for room ID " + updated.getRoomId() +
-                            " from " + updated.getCheckInDate() + " to " + updated.getCheckOutDate() + " has been CANCELLED.",
-                    "BOOKING_CANCELLED"
-            );
+                            " from " + updated.getCheckInDate() + " to " + updated.getCheckOutDate()
+                            + " has been CANCELLED.",
+                    "BOOKING_CANCELLED");
 
             return mapToResponse(updated);
         }
@@ -332,10 +329,25 @@ public class BookingService {
         UserDTO user = fetchUserDetailsSafe(booking.getUserId(), authHeader);
         UserPrincipal currentUser = SecurityUtils.getCurrentUser();
 
-        String recipientEmail = user != null && user.getEmail() != null
-                ? user.getEmail()
-                : (currentUser != null ? currentUser.email() : "guest@grandstay.local");
-        String customerName = user != null && user.getName() != null
+        // Resolve recipient strictly from trusted User Service data or matching authenticated JWT identity (never hardcoded)
+        String recipientEmail = null;
+        if (user != null && user.getEmail() != null && !user.getEmail().isBlank()) {
+            recipientEmail = user.getEmail();
+        } else if (currentUser != null && booking.getUserId().equals(currentUser.userId())
+                && currentUser.email() != null && !currentUser.email().isBlank()) {
+            recipientEmail = currentUser.email();
+        }
+
+        if (recipientEmail == null || recipientEmail.isBlank()) {
+            String reason = "Registered email address could not be resolved from User Service or authenticated session.";
+            logger.warn("Skipping confirmation email for booking #{}: {}", booking.getBookingId(), reason);
+            booking.setEmailSent(false);
+            booking.setEmailStatus("FAILED");
+            booking.setEmailError(reason);
+            return;
+        }
+
+        String customerName = (user != null && user.getName() != null && !user.getName().isBlank())
                 ? user.getName()
                 : recipientEmail;
 
@@ -349,7 +361,8 @@ public class BookingService {
             }
         }
 
-        String roomNumber = room != null && room.getRoomNumber() != null ? room.getRoomNumber() : String.valueOf(booking.getRoomId());
+        String roomNumber = room != null && room.getRoomNumber() != null ? room.getRoomNumber()
+                : String.valueOf(booking.getRoomId());
         String roomType = room != null && room.getRoomType() != null ? room.getRoomType() : "Standard";
         double amount = booking.getTotalAmount() != null ? booking.getTotalAmount() : 0.0;
 
@@ -364,8 +377,7 @@ public class BookingService {
                 booking.getCheckInDate(),
                 booking.getCheckOutDate(),
                 amount,
-                booking.getPaymentStatus()
-        );
+                booking.getPaymentStatus());
 
         booking.setEmailRecipient(recipientEmail);
 
@@ -373,8 +385,7 @@ public class BookingService {
             EmailDeliveryResponseDTO response = restTemplate.postForObject(
                     "http://notification-service/api/notifications/email/booking-confirmation",
                     emailDTO,
-                    EmailDeliveryResponseDTO.class
-            );
+                    EmailDeliveryResponseDTO.class);
             if (response != null) {
                 booking.setEmailSent(response.isSent());
                 booking.setEmailStatus(response.getStatus());
@@ -411,7 +422,8 @@ public class BookingService {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Downstream room service returned an error");
         } catch (Exception e) {
             logger.error("Failed to fetch room details from room-service for roomId: {}", roomId, e);
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error communicating with room service");
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    "Unexpected error communicating with room service");
         }
     }
 
@@ -444,8 +456,7 @@ public class BookingService {
                     "http://user-service/api/users/" + userId,
                     HttpMethod.GET,
                     entity,
-                    UserDTO.class
-            );
+                    UserDTO.class);
             return resp.getBody();
         } catch (Exception e) {
             logger.warn("Could not fetch user details for userId {}: {}", userId, e.getMessage());
@@ -478,8 +489,7 @@ public class BookingService {
                 booking.getCheckInDate(),
                 booking.getCheckOutDate(),
                 booking.getBookingDate(),
-                booking.getStatus()
-        );
+                booking.getStatus());
         resp.setPaymentDeadline(booking.getPaymentDeadline());
         resp.setPaymentStatus(booking.getPaymentStatus());
         resp.setTotalAmount(booking.getTotalAmount());

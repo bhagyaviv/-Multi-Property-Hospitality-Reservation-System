@@ -45,6 +45,7 @@ class EmailServiceTest {
         emailService = new EmailService(mailSenderProvider, emailLogRepository);
         ReflectionTestUtils.setField(emailService, "emailEnabled", true);
         ReflectionTestUtils.setField(emailService, "mailUsername", "noreply@grandstay.local");
+        ReflectionTestUtils.setField(emailService, "mailPassword", "test-app-password");
         ReflectionTestUtils.setField(emailService, "fromAddress", "noreply@grandstay.local");
 
         sampleRequest = new BookingConfirmationEmailRequest(
@@ -80,6 +81,7 @@ class EmailServiceTest {
         String body = msgCaptor.getValue().getText();
         assertNotNull(body);
         assertTrue(body.contains("Alice Guest"));
+        assertTrue(body.contains("alice@hospitality.com"));
         assertTrue(body.contains("#101"));
         assertTrue(body.contains("GrandStay Seaside Resort"));
         assertTrue(body.contains("204"));

@@ -20,13 +20,16 @@ public class EmailService {
     private final JavaMailSender mailSender;
     private final EmailLogRepository emailLogRepository;
 
-    @Value("${notification.email.enabled:false}")
+    @Value("${notification.email.enabled:true}")
     private boolean emailEnabled;
 
     @Value("${spring.mail.username:}")
     private String mailUsername;
 
-    @Value("${notification.email.from:noreply@grandstay.local}")
+    @Value("${spring.mail.password:}")
+    private String mailPassword;
+
+    @Value("${notification.email.from:}")
     private String fromAddress;
 
     public EmailService(ObjectProvider<JavaMailSender> mailSenderProvider, EmailLogRepository emailLogRepository) {
@@ -35,16 +38,17 @@ public class EmailService {
     }
 
     /**
-     * Sends a booking confirmation email idempotently.
+     * Sends a booking confirmation email idempotently to the user's registered email address.
      * Duplicate confirmation emails for the same bookingId are prevented.
      * Failures are captured and returned without failing the caller's booking transaction.
      */
     public synchronized EmailDeliveryResponse sendBookingConfirmationEmail(BookingConfirmationEmailRequest request) {
         Long bookingId = request.getBookingId();
         String recipient = request.getRecipientEmail();
+        String maskedRecipient = maskEmail(recipient);
 
         if (emailLogRepository.existsByBookingIdAndStatus(bookingId, "SENT")) {
-            logger.info("Duplicate confirmation email prevented for booking #{}", bookingId);
+            logger.info("Duplicate confirmation email prevented for booking #{} (recipient: {})", bookingId, maskedRecipient);
             return new EmailDeliveryResponse(
                     bookingId,
                     recipient,
@@ -54,23 +58,27 @@ public class EmailService {
             );
         }
 
-        if (!emailEnabled || mailSender == null || mailUsername == null || mailUsername.isBlank()) {
-            String reason = "SMTP email delivery is not configured (set NOTIFICATION_EMAIL_ENABLED=true, MAIL_USERNAME, and MAIL_PASSWORD).";
-            logger.warn("Skipping confirmation email for booking #{}: {}", bookingId, reason);
+        if (!emailEnabled || mailSender == null
+                || mailUsername == null || mailUsername.isBlank()
+                || mailPassword == null || mailPassword.isBlank()) {
+            String reason = "Gmail SMTP credentials not configured (set MAIL_USERNAME and MAIL_PASSWORD environment variables).";
+            logger.warn("Skipping confirmation email for booking #{} (recipient: {}): {}", bookingId, maskedRecipient, reason);
             saveOrUpdateLog(bookingId, recipient, "SKIPPED", reason);
             return new EmailDeliveryResponse(bookingId, recipient, false, "SKIPPED", reason);
         }
 
         try {
+            String effectiveFrom = (fromAddress != null && !fromAddress.isBlank()) ? fromAddress : mailUsername;
+
             SimpleMailMessage message = new SimpleMailMessage();
-            message.setFrom(fromAddress);
+            message.setFrom(effectiveFrom);
             message.setTo(recipient);
             message.setSubject("GrandStay Booking Confirmation - Reservation #" + bookingId);
             message.setText(buildEmailBody(request));
 
             mailSender.send(message);
 
-            logger.info("Booking confirmation email sent to {} for booking #{}", recipient, bookingId);
+            logger.info("Booking confirmation email sent to {} for booking #{}", maskedRecipient, bookingId);
             saveOrUpdateLog(bookingId, recipient, "SENT", null);
             return new EmailDeliveryResponse(
                     bookingId,
@@ -81,7 +89,7 @@ public class EmailService {
             );
         } catch (Exception ex) {
             String errMsg = ex.getMessage() != null ? ex.getMessage() : "Unknown SMTP error";
-            logger.error("Failed to send booking confirmation email to {} for booking #{}: {}", recipient, bookingId, errMsg);
+            logger.error("Failed to send booking confirmation email to {} for booking #{}: {}", maskedRecipient, bookingId, errMsg);
             saveOrUpdateLog(bookingId, recipient, "FAILED", truncate(errMsg, 490));
             return new EmailDeliveryResponse(
                     bookingId,
@@ -109,18 +117,22 @@ public class EmailService {
         return String.format(
                 "Dear %s,%n%n" +
                 "Thank you for choosing GrandStay! Your reservation is now CONFIRMED.%n%n" +
-                "--- Reservation Details ---%n" +
-                "Booking ID     : #%d%n" +
-                "Property       : %s%n" +
-                "Room           : %s%n" +
-                "Check-In Date  : %s%n" +
-                "Check-Out Date : %s%n" +
-                "Payment Amount : $%.2f%n" +
-                "Payment Status : %s%n%n" +
+                "--- Reservation & Payment Details ---%n" +
+                "Booking ID        : #%d%n" +
+                "Customer Name     : %s%n" +
+                "Registered Email  : %s%n" +
+                "Property          : %s%n" +
+                "Room              : %s%n" +
+                "Check-In Date     : %s%n" +
+                "Check-Out Date    : %s%n" +
+                "Amount Paid       : $%.2f%n" +
+                "Payment Status    : %s%n%n" +
                 "We look forward to welcoming you!%n" +
                 "GrandStay Hospitality Services",
                 req.getCustomerName(),
                 req.getBookingId(),
+                req.getCustomerName(),
+                req.getRecipientEmail(),
                 req.getPropertyName(),
                 roomLabel,
                 req.getCheckInDate(),
@@ -128,6 +140,13 @@ public class EmailService {
                 req.getPaymentAmount(),
                 req.getPaymentStatus()
         );
+    }
+
+    public static String maskEmail(String email) {
+        if (email == null || !email.contains("@")) return "***";
+        int atIdx = email.indexOf('@');
+        if (atIdx <= 2) return "***" + email.substring(atIdx);
+        return email.substring(0, 2) + "***" + email.substring(atIdx);
     }
 
     private String truncate(String value, int maxLen) {

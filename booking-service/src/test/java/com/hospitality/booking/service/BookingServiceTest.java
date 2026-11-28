@@ -193,17 +193,76 @@ class BookingServiceTest {
 
         when(bookingRepository.findById(53L)).thenReturn(Optional.of(pending));
         when(restTemplate.getForObject("http://room-service/api/rooms/101", RoomDTO.class)).thenReturn(sampleRoom);
+        UserDTO user = new UserDTO(1L, "Alice Guest", "alice@hospitality.com", "USER");
+        when(restTemplate.exchange(eq("http://user-service/api/users/1"), eq(HttpMethod.GET), any(HttpEntity.class), eq(UserDTO.class)))
+                .thenReturn(ResponseEntity.ok(user));
         when(restTemplate.postForObject(eq("http://notification-service/api/notifications/email/booking-confirmation"),
                 any(BookingConfirmationEmailDTO.class), eq(EmailDeliveryResponseDTO.class)))
                 .thenThrow(new ResourceAccessException("SMTP timeout"));
         when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        BookingResponse resp = bookingService.processPayment(53L, new PaymentRequest(false, "SIMULATED_CARD"), null);
+        BookingResponse resp = bookingService.processPayment(53L, new PaymentRequest(false, "SIMULATED_CARD"), "Bearer tok");
 
         assertEquals("CONFIRMED", resp.getStatus());
         assertEquals("PAID", resp.getPaymentStatus());
         assertFalse(resp.getEmailSent());
         assertEquals("FAILED", resp.getEmailStatus());
+        assertEquals("alice@hospitality.com", resp.getEmailRecipient());
+    }
+
+    @Test
+    @DisplayName("Should send confirmation emails to each authenticated user's own registered email address")
+    void testProcessPayment_TwoDifferentUsersReceiveRespectiveEmails() {
+        Booking bookingA = new Booking();
+        bookingA.setBookingId(60L);
+        bookingA.setUserId(10L);
+        bookingA.setRoomId(101L);
+        bookingA.setCheckInDate(LocalDate.now().plusDays(1));
+        bookingA.setCheckOutDate(LocalDate.now().plusDays(2));
+        bookingA.setStatus("PENDING_PAYMENT");
+        bookingA.setPaymentStatus("PENDING");
+        bookingA.setPaymentDeadline(LocalDateTime.now().plusMinutes(2));
+        bookingA.setTotalAmount(150.0);
+        bookingA.setEmailSent(false);
+
+        Booking bookingB = new Booking();
+        bookingB.setBookingId(61L);
+        bookingB.setUserId(20L);
+        bookingB.setRoomId(101L);
+        bookingB.setCheckInDate(LocalDate.now().plusDays(4));
+        bookingB.setCheckOutDate(LocalDate.now().plusDays(5));
+        bookingB.setStatus("PENDING_PAYMENT");
+        bookingB.setPaymentStatus("PENDING");
+        bookingB.setPaymentDeadline(LocalDateTime.now().plusMinutes(2));
+        bookingB.setTotalAmount(150.0);
+        bookingB.setEmailSent(false);
+
+        when(bookingRepository.findById(60L)).thenReturn(Optional.of(bookingA));
+        when(bookingRepository.findById(61L)).thenReturn(Optional.of(bookingB));
+        when(restTemplate.getForObject("http://room-service/api/rooms/101", RoomDTO.class)).thenReturn(sampleRoom);
+
+        UserDTO userA = new UserDTO(10L, "User Alpha", "alpha.guest@gmail.com", "USER");
+        UserDTO userB = new UserDTO(20L, "User Beta", "beta.guest@gmail.com", "USER");
+        when(restTemplate.exchange(eq("http://user-service/api/users/10"), eq(HttpMethod.GET), any(HttpEntity.class), eq(UserDTO.class)))
+                .thenReturn(ResponseEntity.ok(userA));
+        when(restTemplate.exchange(eq("http://user-service/api/users/20"), eq(HttpMethod.GET), any(HttpEntity.class), eq(UserDTO.class)))
+                .thenReturn(ResponseEntity.ok(userB));
+
+        when(restTemplate.postForObject(eq("http://notification-service/api/notifications/email/booking-confirmation"),
+                any(BookingConfirmationEmailDTO.class), eq(EmailDeliveryResponseDTO.class)))
+                .thenAnswer(inv -> {
+                    BookingConfirmationEmailDTO dto = inv.getArgument(1);
+                    return new EmailDeliveryResponseDTO(dto.getBookingId(), dto.getRecipientEmail(), true, "SENT", "Sent");
+                });
+        when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        BookingResponse respA = bookingService.processPayment(60L, new PaymentRequest(false, "SIMULATED_CARD"), "Bearer tokA");
+        BookingResponse respB = bookingService.processPayment(61L, new PaymentRequest(false, "SIMULATED_CARD"), "Bearer tokB");
+
+        assertEquals("alpha.guest@gmail.com", respA.getEmailRecipient());
+        assertTrue(respA.getEmailSent());
+        assertEquals("beta.guest@gmail.com", respB.getEmailRecipient());
+        assertTrue(respB.getEmailSent());
     }
 
     @Test

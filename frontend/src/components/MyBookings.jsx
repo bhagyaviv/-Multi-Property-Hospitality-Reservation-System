@@ -217,10 +217,13 @@ export default function MyBookings({ setActivePage }) {
                       </div>
                       <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
                         Payment: {booking.paymentStatus || 'N/A'}
-                        {booking.emailStatus && booking.status === 'CONFIRMED' && (
-                          <span> • Email: {booking.emailStatus}</span>
-                        )}
                       </div>
+                      {booking.status === 'CONFIRMED' && (
+                        <div style={{ fontSize: '0.76rem', color: booking.emailSent ? '#065f46' : '#92400e', marginTop: '0.2rem' }}>
+                          Email: {booking.emailStatus || 'N/A'}
+                          {booking.emailRecipient ? ` → ${booking.emailRecipient}` : ''}
+                        </div>
+                      )}
                     </td>
                     <td>
                       <span

@@ -146,7 +146,14 @@ $bookingPayloadB2 = @{
 } | ConvertTo-Json
 
 $bookingB2 = Invoke-RestMethod -Uri "http://localhost:8090/api/bookings" -Method Post -Headers @{"Authorization"="Bearer $userBToken"} -ContentType "application/json" -Body $bookingPayloadB2
-Write-Host "   -> User B successfully booked after Room was released! ID: $($bookingB2.bookingId), Status: $($bookingB2.status)" -ForegroundColor Green
+Write-Host "   -> User B successfully reserved after Room was released! ID: $($bookingB2.bookingId), Status: $($bookingB2.status)" -ForegroundColor Green
+
+$paidBookingB2 = Invoke-RestMethod -Uri "http://localhost:8090/api/bookings/$($bookingB2.bookingId)/pay" -Method Post -Headers @{"Authorization"="Bearer $userBToken"} -ContentType "application/json" -Body '{"simulateFailure":false,"paymentMethod":"SIMULATED_CARD"}'
+Write-Host "   -> [PASS] User B Payment Confirmed! Recipient Email: $($paidBookingB2.emailRecipient), EmailStatus: $($paidBookingB2.emailStatus)" -ForegroundColor Green
+if ($paidBookingB2.emailRecipient -ne "userb@hospitality.com") {
+    Write-Host "   -> FAILED: Expected User B recipient userb@hospitality.com, got $($paidBookingB2.emailRecipient)" -ForegroundColor Red
+    exit 1
+}
 
 # 9. Cleanup User B booking to keep tests idempotent
 Invoke-RestMethod -Uri "http://localhost:8090/api/bookings/$($bookingB2.bookingId)/cancel" -Method Put -Headers @{"Authorization"="Bearer $userBToken"} | Out-Null
